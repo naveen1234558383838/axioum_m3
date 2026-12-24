@@ -12,7 +12,7 @@ def parse(t):
   try:obj=json.loads(t[t.index('{'):t.rindex('}')+1])
   except (ValueError,TypeError):obj=None
  return strict,obj if isinstance(obj,dict) else {}
-state=[json.loads(x) for x in (p/'data/state_heldout_and_predictions.jsonl').read_text().splitlines()]
+state=[json.loads(x) for x in (p/'data/state_heldout_and_predictions.jsonl').read_text(encoding="utf-8").splitlines()]
 assert len(state)==len({r['id'] for r in state})==213
 for m in ('BASE_NF4','STAGE_D_RL'):
  count=collections.Counter();fam=collections.defaultdict(lambda:[0,0]);move=collections.defaultdict(lambda:[0,0])

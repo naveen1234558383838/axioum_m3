@@ -3,7 +3,7 @@ import json,csv
 from pathlib import Path
 from scipy.stats import binomtest,fisher_exact
 p=Path(__file__).resolve().parents[1]/'generated'
-g=json.loads((p/'additional_analysis.json').read_text())['move_groups']
+g=json.loads((p/'additional_analysis.json').read_text(encoding="utf-8"))['move_groups']
 rows=[]
 for lang in ('spatial','spatial_tamil','pooled'):
  a,b=[next(x for x in g if x['domain']==lang and x['range']==r) for r in ('3-5','6-9')]
