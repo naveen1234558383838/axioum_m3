@@ -26,9 +26,16 @@ Retrospective case study of a frozen NF4 Qwen3-1.7B backbone with a configured 3
 python -m pip install numpy scipy matplotlib
 python scripts/verify_public.py
 ```
-Private archive checks, including training prompt overlap, cannot be independently repeated using only the public release. The source package includes the original scripts for use by the author against the archive. No complete executed M3 notebook or weight tensors are available in the supplied archive.
+Private archive checks, including training prompt overlap, cannot be independently repeated using only the public release. The source package includes the original scripts for use by the author against the archive. No complete executed M3 notebook is available in the release.
+
+## Model weights
+The serialized NF4 base and selected Stage D RL adapter are publicly available on [Hugging Face](https://huggingface.co/Naveen-1234/AXIOUM-M3), under Apache 2.0. Use [the pinned public revision](https://huggingface.co/Naveen-1234/AXIOUM-M3/tree/f293969192b2142cc97a9b3e71b7419f6f91c083) (`f293969192b2142cc97a9b3e71b7419f6f91c083`). Both weight SHA-256 values match the original upload. See REPRODUCIBILITY.md. The inference loader does not establish full benchmark or training reproduction.
+
+## Manuscript
+- [PDF](paper/AXIOUM_M3_Preprint.pdf)
+- [LaTeX source](paper/main.tex)
 
 ## Licensing
-Original analysis scripts MIT; original synthetic held-out evaluation data and author-owned annotations CC BY 4.0. Third-party licenses and manuscript copyright are separate. Full training file and model weights are withheld. See DATA_LICENSE.md and THIRD_PARTY_LICENSES.md.
+Original analysis scripts MIT; original synthetic held-out evaluation data and author-owned annotations CC BY 4.0. Third-party licenses and manuscript copyright are separate. The full training file remains withheld; model weights are hosted on Hugging Face. See DATA_LICENSE.md and THIRD_PARTY_LICENSES.md.
 
 The author drafted the study; ChatGPT assisted with analysis, scripting, editing and typesetting; Claude reviewed the manuscript and proposed statistical checks.

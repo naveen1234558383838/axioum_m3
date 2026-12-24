@@ -7,7 +7,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 from peft import PeftModel
 
 REPO_ID = "Naveen-1234/AXIOUM-M3"
-REVISION = "0068245b56dafb0462dc76fc5d7ff568aba3a852"
+REVISION = "f293969192b2142cc97a9b3e71b7419f6f91c083"
 
 HASHES = {
     "base_nf4/model.safetensors":

@@ -1,7 +1,10 @@
-﻿Updated PDF compiled: False
+﻿Updated PDF compiled: True (public-weight revision; 10 main-text pages)
 Model integrity: verified
 Statistical recalculation: passed
 Local inference: passed
-Hugging Face visibility: private
+Hugging Face visibility: public
+Public pinned revision: f293969192b2142cc97a9b3e71b7419f6f91c083
+Both weight hashes unchanged: verified
+Weight license: Apache 2.0
 Full benchmark reproduction: not established
 Full training reproduction: outside scope

@@ -8,8 +8,13 @@ https://github.com/naveen1234558383838/axioum_m3
 Hugging Face:
 https://huggingface.co/Naveen-1234/AXIOUM-M3
 
-Verified weight revision:
+Pinned public weight revision:
+f293969192b2142cc97a9b3e71b7419f6f91c083
+
+Original upload revision:
 0068245b56dafb0462dc76fc5d7ff568aba3a852
+
+Both weight SHA-256 values were confirmed unchanged at the public release revision.
 
 ## Checkpoint identity
 
@@ -29,7 +34,7 @@ Date: 2026-12-24
 - Archived statistical results were recalculated.
 - Multilingual UTF-8 portability was corrected.
 - The recovered NF4 model and adapter loaded successfully.
-- Local inference generated the expected spatial coordinates.
+- Local inference generated the expected spatial coordinates in the author's single smoke test; its prompt was not archived.
 
 ## Local verification environment
 
@@ -50,8 +55,7 @@ python -X utf8 scripts/verify_public.py
 
 python -X utf8 scripts/inference.py --prompt "Your prompt"
 
-Hugging Face authentication is required while the
-model repository remains private.
+The model repository is public; no authentication is required to download these files.
 
 ## Limitations
 
@@ -61,7 +65,7 @@ have been demonstrated.
 Independent reproduction of all benchmark predictions
 and full training reproduction have not been established.
 
-The model remains private pending redistribution review.
+The base and selected Stage D RL adapter are released under Apache 2.0. The training records remain withheld.
 
 Training notebooks, optimizer states and intermediate
 checkpoints are not distributed.
