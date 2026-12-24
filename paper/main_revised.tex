@@ -1,0 +1,427 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.88in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,booktabs,hyperref,microtype,graphicx,array,longtable,float}
+% Set \weightspublictrue only after the Hugging Face repository is actually public.
+\newif\ifweightspublic\weightspublictrue
+\newcommand{\weightstatus}{\ifweightspublic public\else private pending redistribution review\fi}
+\emergencystretch=1.5em
+\hypersetup{hidelinks,pdftitle={AXIOUM M3: Representation Before Reasoning},pdfauthor={T. Navinragavan}}
+\setlength{\parskip}{4pt}\setlength{\textfloatsep}{10pt}\setlength{\intextsep}{10pt}\setlength{\abovecaptionskip}{5pt}\setlength{\belowcaptionskip}{3pt}\setlength{\parindent}{0pt}
+\title{AXIOUM M3: Representation Before Reasoning\\ Targeted Reasoning and Capability Recovery with a 2\% Adapter on a Frozen 4-bit Language Model}
+\author{T. Navinragavan\\Independent research}
+\date{24 December 2026}
+\begin{document}\maketitle
+\begin{abstract}
+This retrospective case study examines AXIOUM M3, a low-rank adapter on a frozen NF4 Qwen3-1.7B backbone. On 213 matched synthetic structured-state items, strict JSON validity increased from 90 to 213 and joint state-and-answer correctness from 3 to 137. The held-out items share templates with training, and some task families are very narrow (all 15 runtime-metadata items have the same gold answer). Excluding memory, tool-selection and runtime-metadata items, on which the base never produced the required nested object, leaves 86/162 correct against 3/162. Within the training move-length range M3 solved 26/29 spatial items, compared with 13/38 beyond it (descriptive Fisher exact $p=4.34\times10^{-6}$); this does not isolate sequence length from other item characteristics. Across six matched multiple-choice subsets (1,200 items), M3 obtained 591 length-normalized correct predictions versus 562 for the NF4 base and 591 for the FP16 base. The pooled paired difference against NF4 was 2.42 percentage points (95\% paired bootstrap interval 0.58 to 4.25); against FP16 it was zero ($-2.08$ to 2.08). No task-level comparison survives correction for multiple testing. A mathematics generation comparison is confounded by truncation, and external tasks have no matched baseline. The observations support targeted changes in measured behavior, not broad transfer, equivalence, or causal attribution to any training component. Archived predictions permit statistical recalculation; benchmark and training reproduction are not established.
+The structured-state gain is 62.91 percentage points (45.67 times the original accuracy), with 38.73\% fewer generated tokens. Historical FP32 and M2 normalized means were 47.83\% and 49.58\%, respectively, under an earlier protocol. Eleven external BBH/MuSR tasks yield 1,021/2,756 correct. A FACTS Grounding pilot completed 28/30 prompts; the author confirms subsequent GPT Astra evaluation, but its grading records are unavailable for numerical verification. These results motivate targeted reasoning adaptation without backbone scaling.
+\end{abstract}
+\section{Introduction}
+The central question is what changed after adaptation and what did not. A small trainable parameter budget is useful when a full model update is impractical, but parameter efficiency does not itself imply reliable reasoning. A model may learn a response schema, improve a familiar task, or change its generation length without acquiring a general procedure for solving unfamiliar problems.
+
+This study examines one completed training trajectory rather than introducing a new adapter architecture. It compares the final configuration with its unadapted references where records permit, and describes its absolute performance elsewhere. The principal result is a large difference on a synthetic task family related to the training objective. The other results constrain the interpretation of that difference. All reported results are computed from predictions archived during the original evaluation. No training was performed for this analysis, and the only later model execution was a single checkpoint smoke test (Section~\ref{sec:artifacts}). The analyses were chosen after the predictions existed and were not preregistered.
+
+The contribution is an empirical investigation of whether targeted reasoning behaviors and measured general capability can improve without increasing backbone size. The representation-before-reasoning hypothesis motivates functional state supervision, reference alignment and verifier feedback under a restricted trainable budget. The study uses established adapter techniques rather than proposing a new adapter architecture. Its distinguishing evidence is the combination of structured-state improvement, matched precision recovery and external reasoning diagnostics.
+
+The distinction between observed output correctness and a causal explanation is central. The experiment has no conventional control adapter trained on the same examples and no component ablations. It cannot establish that representation matching, auxiliary supervision, or reward optimization was necessary or sufficient for the outcome.
+\section{Related work}
+LoRA freezes pretrained weights and learns low-rank updates to linear transformations \cite{lora}. QLoRA extends this approach to a frozen four-bit backbone, introducing NF4 and double quantization \cite{qlora}. The use of these techniques is therefore not a methodological novelty of this case study. Rank-stabilized LoRA changes the scaling of the update from $\alpha/r$ to $\alpha/\sqrt r$ \cite{rs}. The archived configuration uses that scaling.
+
+Li et al. study how language models track state through permutation composition and how solution mechanisms relate to generalization \cite{li}. Representation fine-tuning (ReFT) instead learns interventions on hidden representations of a frozen backbone \cite{reft}; the present weight-adapter recipe is distinct. Petty et al. organize state-tracking tasks by computational difficulty \cite{petty}. These studies motivate separating structured output accuracy from evidence of transferable state tracking.
+
+The comparison in this study differs from a controlled comparison of quantized and full-precision fine-tuning: the higher-precision reference is an unadapted model, not an independently trained full-precision counterpart. Results from other adapter papers cannot serve as controls because training data, model sizes, scoring and compute differ. We therefore do not rank this recipe against published adapter methods.
+
+BIG-Bench Hard (BBH) collects challenging reasoning tasks and demonstrates that prompting can substantially affect performance \cite{bbh}. MuSR evaluates multistep reasoning in natural-language narratives \cite{musr}. Both motivate testing beyond the synthetic training family. Our archived runs use the \texttt{lm-evaluation-harness} \cite{lmeval} with selected tasks and likelihood scoring, not the full benchmark suites or necessarily the original papers' generation protocols. External results are consequently reported as descriptive diagnostics rather than leaderboard comparisons.
+\section{Method}
+\subsection{Backbone and parameter accounting}
+The base-model manifest identifies Qwen/Qwen3-1.7B \cite{qwen}. The pinned revision is\par\noindent\texttt{\small 70d244cc86ccca08cf5af4e1e306ecf908b1ad5e}. The external manifest records NF4, double quantization and FP16 computation. The backbone remains frozen; the final model consists of the backbone and an adapter. Four-bit storage does not mean that every tensor or computation uses four bits.
+
+For a linear layer with input dimension $d_i$ and output dimension $d_o$, the adapted map is
+\begin{equation} y=W_qx+\frac{\alpha}{\sqrt r}BAx,\end{equation}
+where $W_q$ denotes the dequantized frozen weight, $A\in\mathbb R^{r\times d_i}$ and $B\in\mathbb R^{d_o\times r}$. The selected adapter configuration specifies rank 32, alpha 64, rsLoRA enabled, dropout 0.05, no bias, and seven target modules: 
+\texttt{q\_proj}, \texttt{k\_proj}, \texttt{v\_proj}, \texttt{o\_proj}, \texttt{gate\_proj}, \texttt{up\_proj}, and \texttt{down\_proj}. Each pair contributes $r(d_i+d_o)$ parameters. The architecture-based count, using 28 layers, hidden width 2048, key/value width 1024 and intermediate width 6144, is
+\begin{align*}
+28\cdot32[2(2048+2048)&+2(2048+1024)\\&+3(2048+6144)]\\&=34,865,152.
+\end{align*}
+This agrees with the inherited adapter count in the archived integrity records. The base configuration yields 1,720,574,976 logical backbone elements, including tied embeddings and normalization weights. Adding the adapter gives 1,755,440,128 logical parameters, of which 1.9861\% are adapter parameters. This is a logical count, not a measurement of quantized storage. The count follows from configured shapes; a tensor-level audit of the recovered weights has not been performed. A training-only linear coordinate head maps 2048 features to two outputs (4,098 parameters including bias); it is excluded from this deployed-adapter fraction.
+\subsection{Training trajectory}
+The selected warm start is the inherited M2 Stage B adapter. The recipe specifies the following operations; configuration and selection logs corroborate the warm start and attenuation factor. The available notebook-source exports are M2 and an earlier training notebook, both stored as plain Python text; M3 configuration, training summaries, rollouts and selection files are available, but the complete executed M3 notebook or training script is not. The selected weights were later recovered (Section~\ref{sec:artifacts}); they have not been inspected tensor by tensor, and earlier-stage weights were not examined. Its $A$ matrices remain unchanged and its $B$ matrices are multiplied by 0.1, reducing the low-rank update to one tenth of its original value. No backbone merge is performed. Adapter dropout is 0.05 during training.
+
+For assistant-token mask $m_t$, prompt $z$ and target $y$, the supervised loss is
+\begin{align}
+L_{\rm CE}&=-\frac{\sum_t m_t\log p_\theta(y_t\mid z,y_{<t})}{\sum_t m_t},\\
+L_{\rm rep}&=\frac{1}{|\mathcal L|}\sum_{l\in\mathcal L}(1-\cos(h_l,h_l^{16})),\\
+L_{\rm aux}&=\operatorname{SmoothL1}(H(h_{\rm final}),\mathbf c/16),\\
+L_{\rm SFT}&=L_{\rm CE}+0.12 I_{\rm rep}L_{\rm rep}+0.15 I_{\rm aux}L_{\rm aux}.
+\end{align}
+Here $h_l$ and $h_l^{16}$ are prompt-anchor activations of the adapted and frozen FP16 models; $\mathcal L=\{7,14,21,28\}$, with 192 reference examples. $H$ is the training-only coordinate head and $\mathbf c$ the target coordinates. Indicators select eligible examples. Stage A uses coordinate supervision; B and C also use alignment. These objectives are not isolated experimentally.
+
+The training recipe specifies AdamW \cite{adamw}, weight decay 0.01, gradient clipping at 1, FP16 gradient scaling, microbatch 1, accumulation 4 and maximum sequence length 1536. Learning rates are $1.5\times10^{-5}$~for A and B, $10^{-5}$~for C and $5\times10^{-6}$~for D. The environment records two Tesla T4 GPUs; the recipe assigns the student and teacher/reference separately. Complete GPU-hours are unavailable.
+
+The recorded policy recipe samples three completions per structured prompt, capped at 120 new tokens. For valid completed JSON, with binary answer, state and schema correctness $c_a,c_s,c_h$ and valid confidence $q$, the reward is
+\begin{equation}
+R=0.55c_a+0.32c_s+0.08[1-(q-c_a)^2]+0.05c_h.
+\end{equation}
+The confidence term applies when valid. Invalid JSON receives $-0.25$ and incomplete output $-0.3$. Group advantages are $a_i=(R_i-\bar R)/(\sigma_R+10^{-6})$; zero-variance groups are skipped. With mean completion log probability $\ell_i$, and $k_i$ the token mean of $\exp(d)-d-1$ for $d=\operatorname{clip}(\log p_{\rm ref}-\log p_\theta,-8,8)$, the objective is
+\begin{equation}
+L_D=\tfrac13\sum_{i=1}^3(-a_i\ell_i+0.02k_i)+0.12L_{\rm replay}.
+\end{equation}
+The reference disables the adapter; replay uses the supervised objective where applicable. This is group-relative REINFORCE \cite{reinforce} with a sampled reference penalty, not GRPO \cite{grpo}. Stage D resumes B rather than C and is selected on development guards, not independent test results.
+\begin{figure}[H]\centering
+\setlength{\fboxsep}{5pt}
+\resizebox{\linewidth}{!}{\begin{tabular}{ccccccccc}
+\fbox{M2 B}&$\to$&\fbox{$B\times0.1$}&$\to$&\fbox{A: SFT}&$\to$&\fbox{B: alignment}&$\to$&\fbox{D: policy (selected)}\\
+&&&&&&$\downarrow$&&\\
+&&&&&&\fbox{C: correction (discarded)}&&
+\end{tabular}}
+\caption{Training lineage. Stage C branches from B but is not an ancestor of the selected D checkpoint. The arrows describe checkpoint inheritance, not causal evidence of improvement.}
+\end{figure}
+\begin{table}[H]\centering\small
+\caption{Archived training summaries. Counts are logged update counters, not verified optimizer steps; no matched control run. Token counts are logged supervised tokens.}
+\begin{tabular}{lrrr}\toprule Stage & Updates & Tokens & Seconds\\\midrule
+A: supervised &873&1,140,594&2700.46\\
+B: representation &623&708,123&1800.81\\
+C: corrective &174&191,023&492.20\\
+D: policy &49&--&--\\\bottomrule\end{tabular}
+\end{table}
+
+The policy stage reports 49 updates in 523 attempts. The stage counters include discarded work and do not measure total GPU-hours, teacher generation, or evaluation cost. The detailed loss, layer anchors, optimizer assignment and stage-specific learning rates are recorded recipe specifications rather than independently reproduced execution.
+\section{Data}
+The final training file contains 5,115 rows, with unique IDs and unique complete prompt strings. Table~\ref{tab:data} gives the domain and source labels recorded in the file; the two columns are separate partitions of the same pool, not additive. In particular, the pool includes mathematics examples and GSM8K \cite{gsm8k} training data. External sources are the procedural-pile data of Reasoning Core \cite{rcore}, UltraChat \cite{ultrachat}, OpenMathInstruct-2 \cite{omi}, OpenCodeInstruct \cite{oci} and ToolACE \cite{toolace}. The 68 rows labelled as verified teacher examples come from local models whose per-row attribution has not been established. These counts describe the final pool, not the number of times each item was sampled during training.
+The synthetic rows cover coordinate updates, Tamil coordinate updates, counterfactual replacement of the final move, arithmetic program traces, latest-timestamp memory queries, tool selection, functional runtime metadata and constant-velocity physics. English and Tamil spatial prompts represent the same kind of coordinate state, and the pool contains translated instances with matching start coordinates and move sequences. Of 343 Tamil training prompts, 103 have an English counterpart with the same starting coordinate pair and identical ordered moves after mapping Tamil direction words to English (west, east, south, north). Matching uses the signed integer coordinate pair and comma-separated moves, not the full prompt or target; each Tamil row is counted once. The held-out items use the same task families and templates; their IDs are distinct from the training IDs, and all 213 held-out prompts are distinct from one another. English and Tamil spatial prompts in the training file contain one to five moves, while held-out spatial prompts in both languages contain three to nine moves, as verified by counting the listed moves. Of 67 held-out spatial items, 29 fall within the training length range (three to five moves); the remaining 38 have six to nine moves.
+
+Appendix~\ref{app:data} gives the training-pool composition and one held-out record.
+
+\subsection{Prompt-overlap check}
+Exact overlap means literal equality of the full prompt string, without case folding or whitespace normalization. For the approximate digit-masked comparison, replace every contiguous digit sequence (Python regular expression \verb|\d+|) with the literal token \verb|<NUM>|, leaving all other characters unchanged, and test equality against all similarly transformed training prompts. There are 0/213 exact matches and 91/213 digit-masked matches; the check does not rule out paraphrased or otherwise semantically similar training examples. The held-out set uses shared templates, not an independently designed benchmark.
+\section{Evaluation protocol}
+\subsection{Matched internal comparisons}
+Three configurations are distinguished: unadapted NF4, unadapted FP16 and adapted NF4 (M3). For the six multiple-choice tasks, all three prediction files have matching unique IDs and identical gold labels within each task. Every task contains 200 items. The archived evaluation uses custom zero-shot conditional likelihood scoring, not leaderboard protocols. Raw scoring sums option-token log probabilities; normalized scoring divides the sum by option token count. We recompute correctness from the recorded predictions and gold labels under each scoring rule. The tasks are ARC-Easy and ARC-Challenge \cite{arc}, HellaSwag \cite{hellaswag}, MMLU \cite{mmlu}, TruthfulQA MC1 \cite{tqa} and WinoGrande \cite{wino}. The rule used to draw each 200-item subset, including the MMLU subject mix, is not documented in the retained records, so the subsets should not be assumed representative of the full benchmarks.
+
+For the 213 structured-state items, both model prediction sets have exactly the same unique IDs as the gold set. Strict parsing requires the entire stripped response to parse as a JSON object. Lenient parsing attempts strict parsing first, and on failure parses the substring from the first opening brace to the last closing brace as a JSON object. Under lenient parsing, we count the presence of both required keys and exact equality of \texttt{state} and \texttt{answer} separately with their gold values; the joint metric requires both to be correct. The separate counts do not test confidence calibration or semantic validity beyond exact equality. The state evaluation records set the thinking flag to false; the GSM8K records set it to true. The thinking mode actually applied by the prompt template is not recoverable. All 426 state responses are flagged complete and the longest is 48 tokens, so the unrecorded state token cap did not truncate any of them.
+
+For the 100 GSM8K items, gold IDs match both prediction files. We extract the terminal numerical answer following \texttt{\#\#\#\#}, compare numerically to the gold answer, and use the recorded completion flag and output-token count. The M3 configuration records a generation cap of 768 tokens for this task. Completed-only accuracy is descriptive; the completed subsets differ between configurations.
+
+\subsection{Paired statistical analysis}
+The two-sided exact McNemar test conditions on discordant pairs: under equal marginal success probabilities, the count of M3-only successes among discordant items follows a binomial distribution with probability $1/2$. This is the exact form of McNemar's test \cite{mcnemar}. We report M3-only and reference-only counts, the difference in accuracy in percentage points (pp), and the exact test $p$-value. For each comparison, a paired percentile bootstrap \cite{efron} resamples the signed item differences with replacement, using 100,000 draws and a fixed seed (20261224); the pooled analysis resamples the 1,200 task-item pairs as a single pool. Intervals are pointwise 95\% intervals, not simultaneous confidence intervals. The Holm adjustment \cite{holm} is performed jointly over the 24 per-task tests (six tasks, two references, two scoring rules); pooled tests are reported unadjusted as exploratory summaries. This procedure measures item-level variation within the sampled evaluations, not variation over training runs or across benchmark populations. No equivalence margin was preregistered. Proportions are accompanied by Wilson score intervals \cite{wilson}. The same paired test and bootstrap are applied to joint correctness on the state items.
+
+\subsection{External comparisons}
+External performance uses archived individual harness records for ten BBH task variants and one MuSR task. BBH \cite{bbh} task configurations use three-shot scoring and MuSR \cite{musr} uses zero-shot scoring. Its normalized score divides each option's log-likelihood by the option's character length, unlike the token-count rule used internally. We sum the normalized correctness indicators and count distinct document IDs within each full task file; debug subsets are excluded. The external results are M3-only and unmatched. Task content and scoring protocols differ, so their pooled result is a descriptive diagnostic, not a full benchmark score.
+\section{Results}
+\subsection{Structured-state correctness}
+\label{sec:state}
+Table~\ref{tab:split} gives the matched counts. On joint correctness, M3 alone is correct on 135 items and the base alone on 1; the paired difference is 62.91 percentage points (pointwise 95\% bootstrap interval 56.34 to 69.48; exact McNemar $p=3.1\times10^{-39}$). The test treats items as independent, which shared templates make optimistic, and it says nothing about transfer beyond those templates.
+\begin{table}[H]\centering\small
+\caption{State evaluation, matched IDs, $n=213$ for each model. Counts recomputed from raw responses; pointwise Wilson 95\% intervals in percent.}\label{tab:split}
+\begin{tabular}{lrrrr}\toprule Metric&NF4&95\% CI& M3&95\% CI\\\midrule
+Strict JSON validity&90&[35.81, 48.97]&213&[98.23, 100.00]\\
+Both top-level keys (lenient)&209&[95.27, 99.27]&213&[98.23, 100.00]\\
+State correct (lenient)&7&[1.60, 6.63]&137&[57.68, 70.45]\\
+Answer correct (lenient)&16&[4.68, 11.85]&137&[57.68, 70.45]\\
+Both correct (lenient)&3&[0.48, 4.06]&137&[57.68, 70.45]\\
+\bottomrule\end{tabular}
+\end{table}
+Under lenient parsing the base returned both top-level keys on 209/213 outputs and was still mostly wrong, so missing JSON structure alone does not explain the gain. Nested schema compliance is a separate matter. Every prompt states the required shape of \texttt{state}, yet on all 51 memory, tools and runtime-metadata items the base did not return the required object (it returned a bare value or unparseable text). Its joint score of zero on those families therefore reflects format as well as content. Answer-only correctness, which ignores \texttt{state}, is 16/213 for the base (0/25 memory, 0/11 tools, 4/15 runtime metadata) and 137/213 for M3. State and answer correctness coincide on every M3 item and are not independent evidence.
+\begin{table}[H]\centering\small
+\caption{Matched state-task families, $n=213$ total. ``Gold'' is the number of distinct gold answers. Overlap columns count held-out items whose prompt matches a training prompt exactly or after digit masking. Pointwise Wilson 95\% intervals are in percent.}\label{tab:families}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrrrrrr}\toprule Family & $n$ & Gold & NF4 & 95\% CI & M3 & 95\% CI & Exact & Masked\\\midrule
+Memory&25&8&0/25&[0.00, 13.32]&25/25&[86.68, 100.00]&0&0/25\\
+Tools&11&2&0/11&[0.00, 25.88]&11/11&[74.12, 100.00]&0&11/11\\
+Self (runtime)&15&1&0/15&[0.00, 20.39]&15/15&[79.61, 100.00]&0&15/15\\
+Physics&28&25&2/28&[1.98, 22.65]&24/28&[68.51, 94.30]&0&28/28\\
+Spatial (English)&34&33&1/34&[0.52, 14.92]&23/34&[50.84, 80.87]&0&1/34\\
+Spatial (Tamil)&33&30&0/33&[0.00, 10.43]&16/33&[32.50, 64.78]&0&2/33\\
+Counterfactual&33&32&0/33&[0.00, 10.43]&14/33&[27.24, 59.19]&0&0/33\\
+Program trace&34&31&0/34&[0.00, 10.15]&9/34&[14.60, 43.12]&0&34/34\\
+\midrule
+Total&213&--&3/213&[0.48, 4.06]&137/213&[57.68, 70.45]&0&91/213\\
+\bottomrule\end{tabular}
+\end{table}
+Memory, tools and runtime metadata supply 51 of M3's 137 correct items (37.23\%). These 100\% scores are weak evidence of capability. Every runtime-metadata answer is \texttt{false}, so a constant predictor would score 15/15; tool items have two distinct answers; and both families match training prompts after digit masking. Excluding all three families, on which the base never produced the required object, joint correctness is 86/162 (53.09\%) for M3 and 3/162 (1.85\%) for NF4. This sensitivity analysis is post hoc and still uses shared templates: all 28 physics and 34 program-trace items also match training prompts after digit masking. Program trace (9/34) and counterfactual (14/33) are the lowest-performing families.
+\paragraph{Overlap and performance.} M3 answers 62/91 digit-masked-overlap items correctly (68.13\%) versus 75/122 non-overlap items (61.48\%). This comparison is confounded by task family: the overlap distribution differs substantially by family. Memory has no digit-masked matches but scores 25/25. The split is not an independent benchmark.
+\begin{table}[H]\centering\small
+\caption{Joint accuracy by spatial move range; matched IDs within each group, $n=67$ total. Pooled rows summarize the two languages. Pointwise Wilson 95\% intervals are percentages. Two-sided Fisher tests compare short and long M3 groups, not paired models.}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llrrrrr}\toprule Language & Moves & NF4 & 95\% CI & M3 & 95\% CI & Fisher $p$\\\midrule
+English&3--5&0/16&[0.00, 19.36]&15/16&[71.67, 98.89]&0.003077\\
+English&6--9&1/18&[0.99, 25.76]&8/18&[24.56, 66.28]&--\\
+Tamil&3--5&0/13&[0.00, 22.81]&11/13&[57.77, 95.67]&0.001268\\
+Tamil&6--9&0/20&[0.00, 16.11]&5/20&[11.19, 46.87]&--\\
+\midrule
+Pooled&3--5&0/29&[0.00, 11.70]&26/29&[73.61, 96.42]&$4.34\times10^{-6}$\\
+Pooled&6--9&1/38&[0.47, 13.49]&13/38&[21.21, 50.11]&--\\
+\bottomrule\end{tabular}
+\end{table}
+M3 joint accuracy is lower beyond the training move-length range in both languages. The unadjusted Fisher tests are descriptive: they treat items as independent and do not account for correlations between sequence length and other item factors or shared templates. The pooled and language-specific tests overlap. By exact length from three to nine moves, M3 solves 12/12, 10/11, 4/6, 3/14, 3/7, 4/9 and 3/8 items. The decline is therefore not monotonic, and these small groups do not establish a failure mechanism.
+\subsection{General multiple-choice tasks}
+
+\begin{table}[H]\centering\small
+\caption{Correct counts, matched $n=200$ items per task and model, $n=1,200$ pooled. Both scoring rules use the same gold items.}\label{tab:mc}
+\begin{tabular}{lrrr@{\hspace{1em}}rrr}\toprule
+&\multicolumn{3}{c}{Normalized}&\multicolumn{3}{c}{Raw}\\
+Task&NF4&FP16&M3&NF4&FP16&M3\\\midrule
+ARC-Challenge & 86 & 87 & 87 & 82 & 79 & 86\\
+ARC-Easy & 141 & 143 & 149 & 140 & 148 & 153\\
+HellaSwag & 89 & 98 & 89 & 87 & 89 & 92\\
+MMLU & 84 & 89 & 100 & 86 & 91 & 93\\
+TruthfulQA MC1 & 59 & 65 & 63 & 48 & 52 & 55\\
+WinoGrande & 103 & 109 & 103 & 103 & 111 & 108\\
+Pooled (1,200) & 562 & 591 & 591 & 546 & 570 & 587\\
+\bottomrule\end{tabular}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Paired pooled differences, $n=1,200$ per comparison. $+$ counts M3-only successes; $-$ counts reference-only successes. Difference and pointwise 95\% CI in percentage points. Pooled $p$-values are unadjusted.}\label{tab:pool}
+\begin{tabular}{llrrrrr}\toprule
+Scoring & Ref. & $+$ & $-$ & Diff. & 95\% CI & $p$\\\midrule
+Normalized & NF4 & 79 & 50 & 2.42 & $[0.58,\ 4.25]$ & 0.0134 \\
+Normalized & FP16 & 81 & 81 & 0.00 & $[-2.08,\ 2.08]$ & 1.0000 \\
+Raw & NF4 & 82 & 41 & 3.42 & $[1.67,\ 5.25]$ & 0.000276 \\
+Raw & FP16 & 83 & 66 & 1.42 & $[-0.58,\ 3.42]$ & 0.1898 \\
+\bottomrule\end{tabular}
+\end{table}
+Normalized correctness is 562/1,200 (46.83\%) for NF4 and 591/1,200 (49.25\%) each for FP16 and M3. The paired M3--NF4 difference is 2.42 pp; its pointwise interval excludes zero on these sampled items. Raw scoring gives 587/1,200 for M3, 546/1,200 for NF4, and 570/1,200 for FP16. The raw M3--NF4 interval also excludes zero; the raw M3--FP16 interval includes zero. These are pooled exploratory results, not evidence of broad transfer across tasks. Bootstrap endpoints carry Monte Carlo variation on the grid of attainable differences: with a second seed, the raw M3--NF4 lower endpoint moves from 1.67 to 1.58 pp.
+
+Identical normalized totals for M3 and FP16 do not mean the same items were solved: 81 items were correct only for M3 and 81 only for FP16. The interval $[-2.08,2.08]$ pp is compatible with differences in either direction. No task-level test remains significant at the 0.05 level after joint Holm correction. Full per-task discordant counts, exact tests, adjusted values and intervals are in Appendix~\ref{app:paired}. No equivalence or parity conclusion follows.
+\subsection{Mathematics generation}
+\begin{table}[H]\centering\small
+\caption{GSM8K, matched IDs, $n=100$ per model. Differential truncation confounds the overall and completed-only comparisons. Wilson intervals are pointwise 95\% intervals.}\label{tab:gsm}
+\begin{tabular}{lrr}\toprule Metric&Base NF4&M3\\\midrule
+Overall correct&7/100&45/100\\
+Truncation (\%)&89&0\\
+Completed responses&11&100\\
+Completed-only correct&7/11&45/100\\
+Completed-only accuracy (\%)&63.64&45.00\\
+Completed-only Wilson CI (\%)&[35.38,84.83]&[35.61,54.76]\\
+Mean output tokens&747.80&117.89\\\bottomrule
+\end{tabular}
+\end{table}
+The 11 completed base responses are a selected subset. All 89 incomplete base responses stop at exactly 768 output tokens, the configured cap, while M3 completes all 100 items. Longer reasoning traces in the base are a plausible explanation, but the applied thinking mode is not recoverable. Every item correct for the base is also correct for M3, and 38 more are correct only for M3; a paired test on these outcomes would still mix answer quality with response length. The completed-only figures compare different item sets. Neither a mathematical gain nor a regression in reasoning can be established.
+\subsection{External performance}
+\begin{table}[H]\centering\small
+\caption{External per-item records, M3 only; unmatched. Accuracy is recorded normalized correctness.}
+\begin{tabular}{lrrr}\toprule Task&$n$&Correct&Accuracy (\%)\\\midrule Navigate&250&147&58.8\\Logical deduction (3)&250&146&58.4\\Logical deduction (5)&250&118&47.2\\Logical deduction (7)&250&99&39.6\\Web of lies&250&124&49.6\\Colored objects&250&121&48.4\\Shuffled tracking (3)&250&72&28.8\\Shuffled tracking (5)&250&36&14.4\\Shuffled tracking (7)&250&39&15.6\\Temporal sequences&250&42&16.8\\MuSR object placement&256&77&30.08\\\midrule Pooled&2756&1021&37.05\\\bottomrule\end{tabular}
+\end{table}
+All eleven full task files contain unique document IDs within task. The pooled result is 1,021/2,756; it is not a full BBH or MuSR benchmark score. The deduction variants total 363/750, while tracking variants total 147/750. These differences describe the final model on distinct task sets. They cannot be attributed to adaptation, because no unadapted reference was evaluated under these protocols. Different answer spaces and task difficulty also limit comparisons between variants.
+\section{Capability recovery and grounded reasoning}
+\subsection{Historical full-precision comparison}
+The earlier M2 evaluation recorded a normalized six-task mean of 49.58\% against its historical FP32 reference of 47.83\%. The M3 mean is 49.25\%, compared with 46.83\% for its matched NF4 reference and 49.25\% for its matched FP16 reference. The historical and current evaluations share a backbone lineage but differ in prompt or sample construction; the historical ratios are descriptive, not paired estimates.
+\begin{table}[H]\centering
+\caption{General-capability recovery across the recorded trajectory.}
+\begin{tabular}{lrl}\toprule Configuration & Mean (\%) & Comparison scope\\\midrule
+Original NF4 &46.83& M3 matched\\
+Original FP16 &49.25& M3 matched\\
+Original FP32 &47.83& Historical M2\\
+AXIOUM M2 NF4 &49.58& Historical M2\\
+AXIOUM M3 NF4 &49.25& M3 matched\\\bottomrule
+\end{tabular}
+\end{table}
+M3 reaches 105.16\% of its matched NF4 accuracy and 100\% of its matched FP16 accuracy. Its ratio to the historical FP32 mean is 102.96\%; the corresponding M2 ratio is 103.66\%. These ratios do not imply statistical equivalence or superiority under a common FP32 protocol.
+
+\subsection{FACTS Grounding pilot}
+Source-grounded reasoning requires that generated claims be supported by the supplied document, rather than merely satisfying a response schema. The archived pilot used the public FACTS Grounding dataset \cite{facts}, with 860 available prompts, seed 42, 30 selected attempts, greedy generation, a 32,768-token context limit and a 1,536-token generation cap. Twenty-eight attempts completed (93.33\%); two failed with out-of-memory errors.
+
+The initial Qwen2.5-3B-Instruct judge classified 27 of 28 completed responses as grounded. Its calibration controls, however, show that this classification rate is not a validated factuality estimate.
+\begin{table}[H]\centering
+\caption{Archived local judge calibration.}
+\begin{tabular}{lr}\toprule Control & Correct / 10\\\midrule
+Correct response &6\\
+Fabricated claim &0\\
+Incorrect number &10\\
+Irrelevant response &10\\\midrule
+Total &26/40\\\bottomrule
+\end{tabular}
+\end{table}
+The author confirms a subsequent GPT Astra evaluation of the FACTS responses. The original per-item grades, calibration records and aggregate score were not recovered. Consequently, the Astra assessment is author-attested rather than independently auditable, and no numerical score is attributed to it. The local classification rate is retained solely as a judge diagnostic. Source documents and individual grading records are not redistributed in this revision. The pilot establishes generation coverage and identifies the importance of calibrated grounding assessment; it does not establish an official leaderboard score.
+
+\subsection{Research differentiation}
+The frozen-backbone experiment shows that targeted structured-state performance can improve without increasing backbone size. Joint correctness increased from 3/213 to 137/213, while mean generated tokens fell from 35.63 to 21.83 (38.73\% reduction). The external aggregate is 37.05\% across 2,756 items, with relational deduction stronger than dynamic tracking. StateBench remained at zero exact accuracy after completion repair in the historical dossier. These complementary observations motivate representation-oriented adaptation for constrained deployment, while distinguishing familiar structured tasks from transferable reasoning. No matched external base run or measured mobile deployment supports a comparative efficiency or frontier-ranking claim.
+
+\section{Failure analysis}
+The external results show that success on the synthetic joint metric does not establish high absolute performance on unfamiliar tasks. Tracking and temporal tasks remain difficult for the final model. The absence of external reference runs means that these difficulties cannot be identified as regressions caused by the adapter. Nor can the relatively higher deduction scores be credited to the adapter.
+
+Checkpoint selection also matters. The selection log identifies stage D as selected on development guards; stage C is discarded. The state development correctness is 14/24 for B, 11/24 for C and 14/24 for D, not independent test results or estimates of component effects. A selected policy checkpoint cannot be credited with the held-out improvement merely because it is the final export.
+\section{Code, data, artifacts and reproducibility}
+\label{sec:artifacts}
+Analysis scripts and item-level predictions are at \url{https://github.com/naveen1234558383838/axioum_m3}. The recovered serialized NF4 base and the selected Stage~D adapter are stored at \url{https://huggingface.co/Naveen-1234/AXIOUM-M3}, revision\par\noindent\texttt{\small f293969192b2142cc97a9b3e71b7419f6f91c083}.\par
+The model repository is \weightstatus. The SHA-256 digests of the two weight files are\par\noindent
+\begin{tabular}{@{}ll@{}}
+Base & \texttt{\footnotesize b96301ae1d6c52683de967a23db1cae2e375cb845cc58266867facd89394ac33}\\
+Adapter & \texttt{\footnotesize 2a5cb6d53605d10ce89debacc81735cc394cddeb750a5f35475d2e9b664e21ce}
+\end{tabular}\par
+The original upload records and a check of the public repository's file metadata agree with these digests; the intervening commits changed documentation and licensing, not weights. The released loader checks the digests before loading. Table~\ref{tab:repro} separates what has been demonstrated from what has not.
+\begin{table}[H]\centering\small
+\caption{Levels of verification as of 24 December 2026.}\label{tab:repro}
+\begin{tabular}{@{}p{0.25\linewidth}p{0.17\linewidth}p{0.51\linewidth}@{}}\toprule
+Level & Status & Scope\\\midrule
+Statistical recalculation & Done & Scores, intervals and tests recomputed from archived predictions; no model is run.\\
+Checkpoint inference & Smoke test only & Hashes verified, model loaded, one spatial prompt returned the expected coordinates. The prompt was not archived with the log.\\
+Benchmark reproduction & Not established & Archived predictions have not been regenerated from the recovered weights.\\
+Training reproduction & Not established & Training file, executed M3 code and optimizer states are not released.\\\bottomrule
+\end{tabular}
+\end{table}
+The smoke test ran on a Windows workstation with an NVIDIA Quadro RTX 4000 Max-Q (8~GB), Python 3.13.5, PyTorch 2.6.0 (CUDA 12.4), Transformers 5.20.2, PEFT 0.21.2, bitsandbytes 0.51.0 and Accelerate 1.15.0. It shows that the recovered files are usable. It does not show that they produce the archived predictions; that link rests on the checkpoint's recorded stage label and configuration.
+
+The public data support the state, multiple-choice, GSM8K and external scores. They do not support re-checking training-pool counts, training-prompt overlap, training-stage summaries, development-guard results or configuration files, whose underlying training records are not publicly distributed. The mixed-source training file is withheld because per-row provenance and notices have not been established. Original analysis scripts are MIT-licensed, and the original synthetic held-out records and annotations are CC BY 4.0. Third-party benchmark question text is not redistributed. The base checkpoint is a quantized form of Qwen3-1.7B \cite{qwen}, distributed upstream under Apache 2.0, whose notice and modification conditions apply to redistribution. The public model repository includes the upstream Apache 2.0 license text and identifies the NF4 modification. The author licenses the original adapter under Apache 2.0 to the extent of the author's rights; this does not license third-party training material.
+\section{Limitations}
+The study covers one backbone, one selected adaptation trajectory with a single training run, and one subset of 200 items per general task, drawn by an undocumented rule. There is no control adapter trained on the same examples, no ablation and no independent training replication. The inherited adapter and M3 updates cannot be separated experimentally. The training-only auxiliary objective does not demonstrate that the model causally uses a learned coordinate representation. The checkpoint is selected using development guards.
+
+The general evaluations are paired, but the confidence intervals and tests do not represent uncertainty over repeated training runs. No equivalence margin was preregistered. The synthetic held-out evaluation shares templates with training, several of its families have very few distinct answers or templates, and the digit-masked comparison is an approximate overlap check rather than a proof of absence of semantic contamination. State correctness and answer correctness are not independent outcomes for M3. The completed GSM8K subset is selected, and what the truncated base responses would have produced with a longer cap is unknown. No base-model comparison exists for the external tasks. The restored FACTS pilot lacks recoverable Astra grading records and a reliable numerical grounding estimate. Historical FP32 comparisons are not matched to the M3 protocol. All analyses are retrospective and descriptive.
+
+The archived configuration and training counters support the parameter accounting and stage summaries. Executed training-time gradient masks, complete implementation logs and cumulative resource accounting were not inspected, and the training recipe is recorded rather than independently reproduced. The recovered weights have been exercised only by the smoke test described in Section~\ref{sec:artifacts}.
+\section{Conclusion}
+The adapted configuration produces substantially more correct structured-state responses on held-out instances of shared training templates. M3 solved 26/29 spatial items within the training length range and 13/38 beyond it (descriptive Fisher exact $p=4.34\times10^{-6}$). This degradation is associated with longer sequences but does not establish its mechanism. The improvement is not explained by top-level JSON formatting alone, although nested format contributes on three narrow families, but the data do not identify the responsible training component or establish independent state-transition reasoning. Pooled multiple-choice comparisons show a positive observed difference against NF4 under both scoring rules; the individual task tests do not survive correction, and neither comparison with FP16 establishes equivalence. The GSM8K result is confounded by truncation. External results describe only the adapted configuration. The study supports targeted reasoning behavior improvements and recovery of the measured general-capability aggregate without backbone scaling. The historical FP32 comparison and FACTS pilot broaden the research record, while their protocol and evidence limitations constrain comparative conclusions.
+
+A stronger test would use independently designed state-transition tasks, matched controls, repeated training runs and a regeneration of the archived predictions from the released checkpoint.
+\paragraph{AI-use disclosure.} The author led the research, made experimental decisions and accepts responsibility for the final publication. AI assistance was limited to retrospective analysis and manuscript preparation, including scripting, statistical analysis, editing, typesetting and manuscript review. The author confirms the historical Astra evaluation described above. No AI system is an author. AI review is not peer review.
+\paragraph{Manuscript license.} The author licenses the original manuscript under CC BY 4.0; third-party materials retain their respective licenses. The mixed-source training files remain private. No further training or independent AI review was performed for this revision.
+
+\clearpage
+\begin{thebibliography}{99}\small
+\bibitem{facts} Google DeepMind. FACTS Grounding public dataset. \url{https://huggingface.co/datasets/google/FACTS-grounding-public}.
+\bibitem{lora} Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., and Chen, W. (2022). LoRA: Low-Rank Adaptation of Large Language Models. ICLR. \url{https://arxiv.org/abs/2106.09685}.
+\bibitem{qlora} Dettmers, T., Pagnoni, A., Holtzman, A., and Zettlemoyer, L. (2023). QLoRA: Efficient Finetuning of Quantized LLMs. NeurIPS. \url{https://arxiv.org/abs/2305.14314}.
+\bibitem{rs} Kalajdzievski, D. (2023). A Rank Stabilization Scaling Factor for Fine-Tuning with LoRA. \url{https://arxiv.org/abs/2312.03732}.
+\bibitem{li} Li, B. Z., Guo, Z. C., and Andreas, J. (2025). (How) Do Language Models Track State? ICML, PMLR 267:34429--34452. \url{https://proceedings.mlr.press/v267/li25r.html}.
+\bibitem{reft} Wu, Z., Arora, A., Wang, Z., Geiger, A., Jurafsky, D., Manning, C. D., and Potts, C. (2024). ReFT: Representation Finetuning for Language Models. NeurIPS. \url{https://arxiv.org/abs/2404.03592}.
+\bibitem{petty} Petty, J., Merrill, W., and Sabharwal, A. (2026). A Fine-Grained Hierarchy and Benchmark for State Tracking in Language Models. \url{https://arxiv.org/abs/2611.03094}.
+\bibitem{bbh} Suzgun, M. et al. (2022). Challenging BIG-Bench Tasks and Whether Chain-of-Thought Can Solve Them. \url{https://arxiv.org/abs/2210.09261}.
+\bibitem{musr} Sprague, Z., Ye, X., Bostrom, K., Chaudhuri, S., and Durrett, G. (2024). MuSR: Testing the Limits of Chain-of-thought with Multistep Soft Reasoning. ICLR. \url{https://arxiv.org/abs/2310.16049}.
+\bibitem{lmeval} Gao, L. et al. (2021). A Framework for Few-Shot Language Model Evaluation. Zenodo. \url{https://doi.org/10.5281/zenodo.5371629}.
+\bibitem{qwen} Yang, A. et al. (Qwen Team) (2025). Qwen3 Technical Report. \url{https://arxiv.org/abs/2505.09388}. Model: \url{https://huggingface.co/Qwen/Qwen3-1.7B}.
+\bibitem{adamw} Loshchilov, I. and Hutter, F. (2019). Decoupled Weight Decay Regularization. ICLR. \url{https://arxiv.org/abs/1711.05101}.
+\bibitem{reinforce} Williams, R. J. (1992). Simple Statistical Gradient-Following Algorithms for Connectionist Reinforcement Learning. \emph{Machine Learning}, 8, 229--256.
+\bibitem{grpo} Shao, Z. et al. (2024). DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models. \url{https://arxiv.org/abs/2402.03300}.
+\bibitem{gsm8k} Cobbe, K. et al. (2021). Training Verifiers to Solve Math Word Problems. \url{https://arxiv.org/abs/2110.14168}.
+\bibitem{rcore} Lacombe, V., Quesnel, V., and Sileo, D. (2026). Reasoning Core: A Scalable Procedural Data Generation Suite for Symbolic Pre-training and Post-Training. \url{https://arxiv.org/abs/2603.02208}.
+\bibitem{ultrachat} Ding, N. et al. (2023). Enhancing Chat Language Models by Scaling High-quality Instructional Conversations. EMNLP. \url{https://arxiv.org/abs/2305.14233}.
+\bibitem{omi} Toshniwal, S. et al. (2024). OpenMathInstruct-2: Accelerating AI for Math with Massive Open-Source Instruction Data. \url{https://arxiv.org/abs/2410.01560}.
+\bibitem{oci} Ahmad, W. U. et al. (2025). OpenCodeInstruct: A Large-scale Instruction Tuning Dataset for Code LLMs. \url{https://arxiv.org/abs/2504.04030}.
+\bibitem{toolace} Liu, W. et al. (2024). ToolACE: Winning the Points of LLM Function Calling. \url{https://arxiv.org/abs/2409.00920}.
+\bibitem{arc} Clark, P. et al. (2018). Think you have Solved Question Answering? Try ARC, the AI2 Reasoning Challenge. \url{https://arxiv.org/abs/1803.05457}.
+\bibitem{hellaswag} Zellers, R., Holtzman, A., Bisk, Y., Farhadi, A., and Choi, Y. (2019). HellaSwag: Can a Machine Really Finish Your Sentence? ACL. \url{https://arxiv.org/abs/1905.07830}.
+\bibitem{mmlu} Hendrycks, D. et al. (2021). Measuring Massive Multitask Language Understanding. ICLR. \url{https://arxiv.org/abs/2009.03300}.
+\bibitem{tqa} Lin, S., Hilton, J., and Evans, O. (2022). TruthfulQA: Measuring How Models Mimic Human Falsehoods. ACL. \url{https://arxiv.org/abs/2109.07958}.
+\bibitem{wino} Sakaguchi, K., Le Bras, R., Bhagavatula, C., and Choi, Y. (2020). WinoGrande: An Adversarial Winograd Schema Challenge at Scale. AAAI. \url{https://arxiv.org/abs/1907.10641}.
+\bibitem{mcnemar} McNemar, Q. (1947). Note on the Sampling Error of the Difference Between Correlated Proportions or Percentages. \emph{Psychometrika}, 12, 153--157.
+\bibitem{efron} Efron, B. (1979). Bootstrap Methods: Another Look at the Jackknife. \emph{Annals of Statistics}, 7(1), 1--26.
+\bibitem{holm} Holm, S. (1979). A Simple Sequentially Rejective Multiple Test Procedure. \emph{Scandinavian Journal of Statistics}, 6(2), 65--70.
+\bibitem{wilson} Wilson, E. B. (1927). Probable Inference, the Law of Succession, and Statistical Inference. \emph{Journal of the American Statistical Association}, 22(158), 209--212.
+\end{thebibliography}
+\clearpage
+\appendix
+\section{Detailed paired comparisons}\label{app:paired}
+All rows below use the same matched $n=200$ per comparison. For each pair, $+$ is the M3-only correct count and $-$ the reference-only correct count. Accuracy difference and 95\% paired bootstrap CI are in percentage points. The Holm column adjusts across all 24 task-level tests; pooled results appear in Table~\ref{tab:pool}. Values are rounded for display; the accompanying CSV retains numerical precision.
+\begin{table}[H]\centering\small
+\caption{Normalized scoring: M3 vs NF4; matched $n=200$ per task.}
+\begin{tabular}{lrrrrrr}\toprule Task & $+$ & $-$ & Diff. & 95\% CI & $p$ & Holm $p$\\\midrule
+ARC-Challenge & 13 & 12 & 0.50 & $[-4.50,\ 5.50]$ & 1.0000 & 1.0000 \\ 
+ARC-Easy & 15 & 7 & 4.00 & $[-0.50,\ 8.50]$ & 0.1338 & 1.0000 \\ 
+HellaSwag & 8 & 8 & 0.00 & $[-4.00,\ 4.00]$ & 1.0000 & 1.0000 \\ 
+MMLU & 25 & 9 & 8.00 & $[2.50,\ 13.50]$ & 0.0090 & 0.2170 \\ 
+TruthfulQA MC1 & 9 & 5 & 2.00 & $[-1.50,\ 5.50]$ & 0.4240 & 1.0000 \\ 
+WinoGrande & 9 & 9 & 0.00 & $[-4.00,\ 4.00]$ & 1.0000 & 1.0000 \\ 
+\bottomrule\end{tabular}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Normalized scoring: M3 vs FP16; matched $n=200$ per task.}
+\begin{tabular}{lrrrrrr}\toprule Task & $+$ & $-$ & Diff. & 95\% CI & $p$ & Holm $p$\\\midrule
+ARC-Challenge & 16 & 16 & 0.00 & $[-5.50,\ 5.50]$ & 1.0000 & 1.0000 \\ 
+ARC-Easy & 16 & 10 & 3.00 & $[-2.00,\ 8.00]$ & 0.3269 & 1.0000 \\ 
+HellaSwag & 7 & 16 & -4.50 & $[-9.00,\ 0.00]$ & 0.0931 & 1.0000 \\ 
+MMLU & 23 & 12 & 5.50 & $[0.00,\ 11.50]$ & 0.0895 & 1.0000 \\ 
+TruthfulQA MC1 & 8 & 10 & -1.00 & $[-5.00,\ 3.00]$ & 0.8145 & 1.0000 \\ 
+WinoGrande & 11 & 17 & -3.00 & $[-8.00,\ 2.00]$ & 0.3449 & 1.0000 \\ 
+\bottomrule\end{tabular}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Raw scoring: M3 vs NF4; matched $n=200$ per task.}
+\begin{tabular}{lrrrrrr}\toprule Task & $+$ & $-$ & Diff. & 95\% CI & $p$ & Holm $p$\\\midrule
+ARC-Challenge & 14 & 10 & 2.00 & $[-2.50,\ 7.00]$ & 0.5413 & 1.0000 \\ 
+ARC-Easy & 18 & 5 & 6.50 & $[2.00,\ 11.00]$ & 0.0106 & 0.2443 \\ 
+HellaSwag & 8 & 3 & 2.50 & $[-0.50,\ 6.00]$ & 0.2266 & 1.0000 \\ 
+MMLU & 17 & 10 & 3.50 & $[-1.50,\ 8.50]$ & 0.2478 & 1.0000 \\ 
+TruthfulQA MC1 & 12 & 5 & 3.50 & $[-0.50,\ 7.50]$ & 0.1435 & 1.0000 \\ 
+WinoGrande & 13 & 8 & 2.50 & $[-2.00,\ 7.00]$ & 0.3833 & 1.0000 \\ 
+\bottomrule\end{tabular}
+\end{table}
+\begin{table}[H]\centering\small
+\caption{Raw scoring: M3 vs FP16; matched $n=200$ per task.}
+\begin{tabular}{lrrrrrr}\toprule Task & $+$ & $-$ & Diff. & 95\% CI & $p$ & Holm $p$\\\midrule
+ARC-Challenge & 19 & 12 & 3.50 & $[-2.00,\ 9.00]$ & 0.2810 & 1.0000 \\ 
+ARC-Easy & 12 & 7 & 2.50 & $[-1.50,\ 7.00]$ & 0.3593 & 1.0000 \\ 
+HellaSwag & 11 & 8 & 1.50 & $[-2.50,\ 6.00]$ & 0.6476 & 1.0000 \\ 
+MMLU & 16 & 14 & 1.00 & $[-4.50,\ 6.50]$ & 0.8555 & 1.0000 \\ 
+TruthfulQA MC1 & 11 & 8 & 1.50 & $[-2.50,\ 6.00]$ & 0.6476 & 1.0000 \\ 
+WinoGrande & 14 & 17 & -1.50 & $[-7.00,\ 4.00]$ & 0.7201 & 1.0000 \\ 
+\bottomrule\end{tabular}
+\end{table}
+\clearpage
+\section{Data composition and example}\label{app:data}
+\begin{table}[H]\centering\small
+\caption{Final training pool, $n=5,115$ rows. Domain and source are separate, unmatched descriptive partitions.}\label{tab:data}
+\begin{tabular}{lr@{\hspace{1.4em}}lr}\toprule
+Domain & Rows & Recorded source & Rows\\\midrule
+Math & 1,250 & AXIOUM original & 2002 \\
+Procedural & 599 & openai/gsm8k & 747 \\
+General & 550 & reasoning-core/procedural-pile & 599 \\
+Coding & 449 & HuggingFaceH4/ultrachat\_200k & 550 \\
+Spatial (English) & 343 & nvidia/OpenMathInstruct-2 & 450 \\
+Spatial (Tamil) & 343 & nvidia/OpenCodeInstruct & 449 \\
+Agent & 250 & Team-ACE/ToolACE & 250 \\
+Self & 244 & verified\_teacher\_capabilities & 60 \\
+Counterfactual & 244 & verified\_teacher\_constraints & 8 \\
+Program & 241 &  &  \\
+Physics & 230 &  &  \\
+Memory & 211 &  &  \\
+Tools & 139 &  &  \\
+Logic & 18 &  &  \\
+Identity & 4 &  &  \\
+\midrule Total & 5,115 & Total & 5,115\\\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{An actual held-out record.}
+The input and target below are the archived example with ID\par\noindent\texttt{52b1327bad2b41bd357fd1bb}. The text is reflowed for the page.
+\begin{quote}\small
+An object begins at (-7,-4). Each move is one unit: west, east, south, north, south, south. East +x, north +y. Find final coordinates.
+
+Return a JSON object with keys state, answer, confidence (number from 0 to 1).
+
+\texttt{[AXIOUM\_SCHEMA\_V2]}\\
+\verb|state: {"x": integer, "y": integer}|\\
+\verb|answer: [integer, integer]|\\
+The answer must contain the final x and y coordinates. Each movement changes the relevant coordinate by one unit.\\
+confidence: number between 0 and 1.\\
+Confidence means the estimated correctness of your answer, not whether the answer is true.\\
+Return exactly one valid JSON object. No markdown. No explanation. No additional keys.
+\begin{verbatim}
+{"state":{"x":-7,"y":-6},"answer":[-7,-6],"confidence":1.0}
+\end{verbatim}
+\end{quote}
+The target includes confidence, but the state and answer comparisons below do not measure confidence calibration.
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.86\linewidth]{generated/family.pdf}
+\caption{Joint state-and-answer accuracy on matching held-out items, by family. Labels show correct count and family denominator.}\label{fig:family}
+\end{figure}
+\section{Historical context and provenance}
+M3 inherits an adapter from M2; the experiment is not a fresh training run from an untouched adapter initialization. The archived M2 Stage A training file contains 7,742 rows; Stage B contains 1,479. Their source labels are shown below. These are file row counts, not uniquely consumed examples or disjoint pools. Historical M1 and M2 results are not matched to M3. The historical FP32 and M2 aggregate values are reported descriptively in the capability recovery section, not as controlled superiority claims.
+
+\begin{table}[H]\centering\small
+\caption{Inherited M2 training files, unmatched descriptive source counts.} 
+\begin{tabular}{lrr}\toprule Recorded source&Stage A&Stage B\\\midrule
+deterministic\_generator&1,079&162\\
+deterministic\_knowledge\_graph&1,200&215\\
+deterministic\_python\_verifier&1,200&184\\
+gsm8k\_train&1,600&230\\
+original\_deterministic&647&95\\
+qscd\_correction&0&279\\
+ultrachat\_train&1,800&272\\
+verified\_local\_teacher&216&42\\
+\midrule Total&7,742&1,479\\\bottomrule\end{tabular}\end{table}
+
+The underlying training records and selection logs are not publicly distributed. The aggregate historical counts above describe the inherited training pools, not evidence of independent reproduction.
+
+\end{document}
