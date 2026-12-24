@@ -334,4 +334,39 @@ verified\_local\_teacher&216&42\\
 \midrule Total&7,742&1,479\\\bottomrule\end{tabular}\end{table}
 
 The evidence bundle contains the internal prediction files, gold records, training pool, adapter and model configurations, training counters, selection logs and external per-item harness records. The source package supplies a reproducible CPU analysis script, its derived tables and the plotted family figure. The claim-to-evidence report identifies configuration-derived quantities, independently rescored results, and unsupported or secondary method details. 
+
+% AXIOUM VERIFIED CHECKPOINT AVAILABILITY
+
+\subsection*{Verified research artifact availability}
+
+The research code, archived evaluation predictions,
+and statistical recalculation scripts are hosted at
+\url{https://github.com/naveen1234558383838/axioum_m3}.
+
+The recovered serialized NF4 base and selected M3
+adapter are hosted at
+\url{https://huggingface.co/Naveen-1234/AXIOUM-M3},
+with verified weight revision
+\texttt{0068245b56dafb0462dc76fc5d7ff568aba3a852}.
+
+The model repository remains private pending final
+redistribution review. Both uploaded weight files
+matched their local SHA-256 digests.
+
+On December 24, 2026, the author successfully
+recalculated the archived evaluation statistics
+and loaded the recovered checkpoint on a separate
+Windows workstation equipped with an NVIDIA
+Quadro RTX 4000 Max-Q GPU.
+
+A basic spatial inference smoke test produced
+the expected coordinates. This demonstrates
+checkpoint usability but does not constitute
+independent reproduction of the benchmark suite.
+
+Full training reproduction remains outside the
+scope of the released artifacts.
+
+% END AXIOUM VERIFIED CHECKPOINT AVAILABILITY
+
 \end{document}
