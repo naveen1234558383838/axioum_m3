@@ -1,11 +1,13 @@
-torch==2.11.0
+# Versions from the verified Windows environment.
+# torch: install the CUDA 12.4 build (--index-url https://download.pytorch.org/whl/cu124)
+torch==2.6.0
 transformers==5.20.2
 peft==0.21.2
 bitsandbytes==0.51.0
 accelerate==1.15.0
 datasets==3.6.0
-lm-eval==0.4.9.1
-huggingface_hub
-safetensors
-numpy
-scipy
+huggingface_hub==2.8.0
+safetensors==0.8.0
+numpy==2.2.6
+scipy==1.18.1
+# matplotlib is needed only for scripts/analyze.py (private archive)
