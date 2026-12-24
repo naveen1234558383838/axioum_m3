@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite the manuscript."
+title: "Targeted Gains, Limited Transfer: A 2% Adapter on a Frozen 4-bit Language Model"
+type: software
+authors:
+  - family-names: Raghavan
+    given-names: T. Naveen
+date-released: 2026-12-24
