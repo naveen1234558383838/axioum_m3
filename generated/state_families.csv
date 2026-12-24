@@ -1,0 +1,9 @@
+family,label,n,base,m3,exact_overlap,masked_overlap
+memory,Memory,25,0,25,0,0
+tools,Tools,11,0,11,0,11
+self,Self,15,0,15,0,15
+physics,Physics,28,2,24,0,28
+spatial,Spatial (English),34,1,23,0,1
+spatial_tamil,Spatial (Tamil),33,0,16,0,2
+counterfactual,Counterfactual,33,0,14,0,0
+program,Program trace,34,0,9,0,34

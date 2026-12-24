@@ -1,0 +1,230 @@
+{
+  "bilingual": {
+    "english_rows": 343,
+    "tamil_rows": 343,
+    "tamil_membership": 103,
+    "one_to_one": 103
+  },
+  "move_groups": [
+    {
+      "domain": "pooled",
+      "range": "3-5",
+      "n": 29,
+      "base": 0,
+      "m3": 26
+    },
+    {
+      "domain": "pooled",
+      "range": "6-9",
+      "n": 38,
+      "base": 1,
+      "m3": 13
+    },
+    {
+      "domain": "spatial",
+      "range": "3-5",
+      "n": 16,
+      "base": 0,
+      "m3": 15
+    },
+    {
+      "domain": "spatial",
+      "range": "6-9",
+      "n": 18,
+      "base": 1,
+      "m3": 8
+    },
+    {
+      "domain": "spatial_tamil",
+      "range": "3-5",
+      "n": 13,
+      "base": 0,
+      "m3": 11
+    },
+    {
+      "domain": "spatial_tamil",
+      "range": "6-9",
+      "n": 20,
+      "base": 0,
+      "m3": 5
+    }
+  ],
+  "family_excluded": {
+    "n": 162,
+    "base": 3,
+    "m3": 86
+  },
+  "split_wilson": {
+    "strict_json": {
+      "base": [
+        35.81469464598425,
+        48.9668133832125
+      ],
+      "m3": [
+        98.2284481751847,
+        100.0
+      ]
+    },
+    "has_both_keys": {
+      "base": [
+        95.27177201011988,
+        99.26734477820341
+      ],
+      "m3": [
+        98.2284481751847,
+        100.0
+      ]
+    },
+    "state_ok": {
+      "base": [
+        1.6008716980555844,
+        6.627010053767163
+      ],
+      "m3": [
+        57.6842954771631,
+        70.44685634765506
+      ]
+    },
+    "answer_ok": {
+      "base": [
+        4.676351177342123,
+        11.85252619491877
+      ],
+      "m3": [
+        57.6842954771631,
+        70.44685634765506
+      ]
+    },
+    "both_ok": {
+      "base": [
+        0.48013591104508063,
+        4.058414453916267
+      ],
+      "m3": [
+        57.6842954771631,
+        70.44685634765506
+      ]
+    }
+  },
+  "family_wilson": {
+    "memory": {
+      "base": [
+        0.0,
+        13.31922509390485
+      ],
+      "m3": [
+        86.68077490609517,
+        100.0
+      ]
+    },
+    "tools": {
+      "base": [
+        0.0,
+        25.88329669680317
+      ],
+      "m3": [
+        74.11670330319684,
+        100.0
+      ]
+    },
+    "self": {
+      "base": [
+        0.0,
+        20.388330103584863
+      ],
+      "m3": [
+        79.61166989641515,
+        100.0
+      ]
+    },
+    "physics": {
+      "base": [
+        1.981206411530574,
+        22.64536256839905
+      ],
+      "m3": [
+        68.5101978364747,
+        94.30099468025061
+      ]
+    },
+    "spatial": {
+      "base": [
+        0.5210906276268954,
+        14.915573292685929
+      ],
+      "m3": [
+        50.842894593908206,
+        80.86835643597448
+      ]
+    },
+    "spatial_tamil": {
+      "base": [
+        0.0,
+        10.426999754245205
+      ],
+      "m3": [
+        32.504042108133696,
+        64.78162455108586
+      ]
+    },
+    "counterfactual": {
+      "base": [
+        0.0,
+        10.426999754245205
+      ],
+      "m3": [
+        27.235596633410196,
+        59.19273666268755
+      ]
+    },
+    "program": {
+      "base": [
+        0.0,
+        10.151455415332377
+      ],
+      "m3": [
+        14.601190677211747,
+        43.11714128294466
+      ]
+    },
+    "total": {
+      "base": [
+        0.48013591104508063,
+        4.058414453916267
+      ],
+      "m3": [
+        57.6842954771631,
+        70.44685634765506
+      ]
+    }
+  },
+  "m2": {
+    "stage_a_training.jsonl": {
+      "gsm8k_train": 1600,
+      "verified_local_teacher": 216,
+      "deterministic_generator": 1079,
+      "deterministic_python_verifier": 1200,
+      "ultrachat_train": 1800,
+      "deterministic_knowledge_graph": 1200,
+      "original_deterministic": 647
+    },
+    "stage_b_training.jsonl": {
+      "verified_local_teacher": 42,
+      "qscd_correction": 279,
+      "deterministic_python_verifier": 184,
+      "gsm8k_train": 230,
+      "ultrachat_train": 272,
+      "deterministic_knowledge_graph": 215,
+      "original_deterministic": 95,
+      "deterministic_generator": 162
+    }
+  },
+  "thinking": {
+    "eval_state_heldout.jsonl": {
+      "False": 213
+    },
+    "eval_gsm8k.jsonl": {
+      "True": 100
+    }
+  }
+}

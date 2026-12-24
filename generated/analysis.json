@@ -1,0 +1,698 @@
+{
+  "parameters": {
+    "adapter": 34865152,
+    "base": 1720574976,
+    "total": 1755440128,
+    "fraction": 0.019861202580416345,
+    "shapes": {
+      "q_proj": [
+        2048,
+        2048
+      ],
+      "k_proj": [
+        1024,
+        2048
+      ],
+      "v_proj": [
+        1024,
+        2048
+      ],
+      "o_proj": [
+        2048,
+        2048
+      ],
+      "gate_proj": [
+        6144,
+        2048
+      ],
+      "up_proj": [
+        6144,
+        2048
+      ],
+      "down_proj": [
+        2048,
+        6144
+      ]
+    }
+  },
+  "move_ranges": {
+    "train_spatial": [
+      1,
+      5
+    ],
+    "train_spatial_tamil": [
+      1,
+      5
+    ],
+    "heldout_spatial": [
+      3,
+      9
+    ],
+    "heldout_spatial_tamil": [
+      3,
+      9
+    ]
+  },
+  "state": {
+    "base": {
+      "strict_json": 90,
+      "has_both_keys": 209,
+      "state_ok": 7,
+      "answer_ok": 16,
+      "both_ok": 3
+    },
+    "m3": {
+      "strict_json": 213,
+      "has_both_keys": 213,
+      "state_ok": 137,
+      "answer_ok": 137,
+      "both_ok": 137
+    }
+  },
+  "families": [
+    {
+      "family": "memory",
+      "label": "Memory",
+      "n": 25,
+      "base": 0,
+      "m3": 25,
+      "exact_overlap": 0,
+      "masked_overlap": 0
+    },
+    {
+      "family": "tools",
+      "label": "Tools",
+      "n": 11,
+      "base": 0,
+      "m3": 11,
+      "exact_overlap": 0,
+      "masked_overlap": 11
+    },
+    {
+      "family": "self",
+      "label": "Self",
+      "n": 15,
+      "base": 0,
+      "m3": 15,
+      "exact_overlap": 0,
+      "masked_overlap": 15
+    },
+    {
+      "family": "physics",
+      "label": "Physics",
+      "n": 28,
+      "base": 2,
+      "m3": 24,
+      "exact_overlap": 0,
+      "masked_overlap": 28
+    },
+    {
+      "family": "spatial",
+      "label": "Spatial (English)",
+      "n": 34,
+      "base": 1,
+      "m3": 23,
+      "exact_overlap": 0,
+      "masked_overlap": 1
+    },
+    {
+      "family": "spatial_tamil",
+      "label": "Spatial (Tamil)",
+      "n": 33,
+      "base": 0,
+      "m3": 16,
+      "exact_overlap": 0,
+      "masked_overlap": 2
+    },
+    {
+      "family": "counterfactual",
+      "label": "Counterfactual",
+      "n": 33,
+      "base": 0,
+      "m3": 14,
+      "exact_overlap": 0,
+      "masked_overlap": 0
+    },
+    {
+      "family": "program",
+      "label": "Program trace",
+      "n": 34,
+      "base": 0,
+      "m3": 9,
+      "exact_overlap": 0,
+      "masked_overlap": 34
+    }
+  ],
+  "overlap": [
+    {
+      "masked": 1,
+      "n": 91,
+      "correct": 62
+    },
+    {
+      "masked": 0,
+      "n": 122,
+      "correct": 75
+    }
+  ],
+  "domain": {
+    "spatial": 343,
+    "program": 241,
+    "memory": 211,
+    "tools": 139,
+    "logic": 18,
+    "physics": 230,
+    "self": 244,
+    "spatial_tamil": 343,
+    "counterfactual": 244,
+    "math": 1250,
+    "coding": 449,
+    "general": 550,
+    "agent": 250,
+    "procedural": 599,
+    "identity": 4
+  },
+  "source": {
+    "axioum_original": 2002,
+    "verified_teacher_constraints": 8,
+    "verified_teacher_capabilities": 60,
+    "openai/gsm8k": 747,
+    "nvidia/OpenMathInstruct-2": 450,
+    "nvidia/OpenCodeInstruct": 449,
+    "HuggingFaceH4/ultrachat_200k": 550,
+    "Team-ACE/ToolACE": 250,
+    "reasoning-core/procedural-pile": 599
+  },
+  "gsm": [
+    {
+      "model": "BASE_NF4",
+      "n": 100,
+      "correct": 7,
+      "completed": 11,
+      "completed_correct": 7,
+      "ci_low": 0.35380117450784887,
+      "ci_high": 0.8483352890463243,
+      "mean_tokens": 747.8
+    },
+    {
+      "model": "STAGE_D_RL",
+      "n": 100,
+      "correct": 45,
+      "completed": 100,
+      "completed_correct": 45,
+      "ci_low": 0.35614537979511984,
+      "ci_high": 0.5475539700255787,
+      "mean_tokens": 117.89
+    }
+  ],
+  "paired": [
+    {
+      "scoring": "norm",
+      "reference": "BASE_NF4",
+      "task": "arc_challenge",
+      "n": 200,
+      "m3_correct": 87,
+      "ref_correct": 86,
+      "m3_only": 13,
+      "ref_only": 12,
+      "difference_pp": 0.5,
+      "p": 1.0,
+      "ci_low": -4.5,
+      "ci_high": 5.5,
+      "holm": 1
+    },
+    {
+      "scoring": "norm",
+      "reference": "BASE_NF4",
+      "task": "arc_easy",
+      "n": 200,
+      "m3_correct": 149,
+      "ref_correct": 141,
+      "m3_only": 15,
+      "ref_only": 7,
+      "difference_pp": 4.0,
+      "p": 0.13380050659179688,
+      "ci_low": -0.5,
+      "ci_high": 8.5,
+      "holm": 1
+    },
+    {
+      "scoring": "norm",
+      "reference": "BASE_NF4",
+      "task": "hellaswag",
+      "n": 200,
+      "m3_correct": 89,
+      "ref_correct": 89,
+      "m3_only": 8,
+      "ref_only": 8,
+      "difference_pp": 0.0,
+      "p": 1.0,
+      "ci_low": -4.0,
+      "ci_high": 4.0,
+      "holm": 1
+    },
+    {
+      "scoring": "norm",
+      "reference": "BASE_NF4",
+      "task": "mmlu",
+      "n": 200,
+      "m3_correct": 100,
+      "ref_correct": 84,
+      "m3_only": 25,
+      "ref_only": 9,
+      "difference_pp": 8.0,
+      "p": 0.00904118549078703,
+      "ci_low": 2.5,
+      "ci_high": 13.5,
+      "holm": 0.2169884517788887
+    },
+    {
+      "scoring": "norm",
+      "reference": "BASE_NF4",
+      "task": "truthfulqa_mc1",
+      "n": 200,
+      "m3_correct": 63,
+      "ref_correct": 59,
+      "m3_only": 9,
+      "ref_only": 5,
+      "difference_pp": 2.0,
+      "p": 0.4239501953125,
+      "ci_low": -1.5,
+      "ci_high": 5.5,
+      "holm": 1
+    },
+    {
+      "scoring": "norm",
+      "reference": "BASE_NF4",
+      "task": "winogrande",
+      "n": 200,
+      "m3_correct": 103,
+      "ref_correct": 103,
+      "m3_only": 9,
+      "ref_only": 9,
+      "difference_pp": 0.0,
+      "p": 1.0,
+      "ci_low": -4.0,
+      "ci_high": 4.0,
+      "holm": 1
+    },
+    {
+      "scoring": "norm",
+      "reference": "BASE_NF4",
+      "task": "pooled",
+      "n": 1200,
+      "m3_correct": 591,
+      "ref_correct": 562,
+      "m3_only": 79,
+      "ref_only": 50,
+      "difference_pp": 2.4166666666666665,
+      "p": 0.013380437039567974,
+      "ci_low": 0.5833333333333334,
+      "ci_high": 4.25,
+      "holm": null
+    },
+    {
+      "scoring": "norm",
+      "reference": "BASE_FP16",
+      "task": "arc_challenge",
+      "n": 200,
+      "m3_correct": 87,
+      "ref_correct": 87,
+      "m3_only": 16,
+      "ref_only": 16,
+      "difference_pp": 0.0,
+      "p": 1.0,
+      "ci_low": -5.5,
+      "ci_high": 5.5,
+      "holm": 1
+    },
+    {
+      "scoring": "norm",
+      "reference": "BASE_FP16",
+      "task": "arc_easy",
+      "n": 200,
+      "m3_correct": 149,
+      "ref_correct": 143,
+      "m3_only": 16,
+      "ref_only": 10,
+      "difference_pp": 3.0,
+      "p": 0.32693958282470703,
+      "ci_low": -2.0,
+      "ci_high": 8.0,
+      "holm": 1
+    },
+    {
+      "scoring": "norm",
+      "reference": "BASE_FP16",
+      "task": "hellaswag",
+      "n": 200,
+      "m3_correct": 89,
+      "ref_correct": 98,
+      "m3_only": 7,
+      "ref_only": 16,
+      "difference_pp": -4.5,
+      "p": 0.0931396484375,
+      "ci_low": -9.0,
+      "ci_high": 0.0,
+      "holm": 1
+    },
+    {
+      "scoring": "norm",
+      "reference": "BASE_FP16",
+      "task": "mmlu",
+      "n": 200,
+      "m3_correct": 100,
+      "ref_correct": 89,
+      "m3_only": 23,
+      "ref_only": 12,
+      "difference_pp": 5.5,
+      "p": 0.08953107893466952,
+      "ci_low": 0.0,
+      "ci_high": 11.5,
+      "holm": 1
+    },
+    {
+      "scoring": "norm",
+      "reference": "BASE_FP16",
+      "task": "truthfulqa_mc1",
+      "n": 200,
+      "m3_correct": 63,
+      "ref_correct": 65,
+      "m3_only": 8,
+      "ref_only": 10,
+      "difference_pp": -1.0,
+      "p": 0.8145294189453125,
+      "ci_low": -5.0,
+      "ci_high": 3.0,
+      "holm": 1
+    },
+    {
+      "scoring": "norm",
+      "reference": "BASE_FP16",
+      "task": "winogrande",
+      "n": 200,
+      "m3_correct": 103,
+      "ref_correct": 109,
+      "m3_only": 11,
+      "ref_only": 17,
+      "difference_pp": -3.0,
+      "p": 0.34492845088243484,
+      "ci_low": -8.0,
+      "ci_high": 2.0,
+      "holm": 1
+    },
+    {
+      "scoring": "norm",
+      "reference": "BASE_FP16",
+      "task": "pooled",
+      "n": 1200,
+      "m3_correct": 591,
+      "ref_correct": 591,
+      "m3_only": 81,
+      "ref_only": 81,
+      "difference_pp": 0.0,
+      "p": 1.0,
+      "ci_low": -2.0833333333333335,
+      "ci_high": 2.0833333333333335,
+      "holm": null
+    },
+    {
+      "scoring": "raw",
+      "reference": "BASE_NF4",
+      "task": "arc_challenge",
+      "n": 200,
+      "m3_correct": 86,
+      "ref_correct": 82,
+      "m3_only": 14,
+      "ref_only": 10,
+      "difference_pp": 2.0,
+      "p": 0.5412561893463135,
+      "ci_low": -2.5,
+      "ci_high": 7.0,
+      "holm": 1
+    },
+    {
+      "scoring": "raw",
+      "reference": "BASE_NF4",
+      "task": "arc_easy",
+      "n": 200,
+      "m3_correct": 153,
+      "ref_correct": 140,
+      "m3_only": 18,
+      "ref_only": 5,
+      "difference_pp": 6.5,
+      "p": 0.010622024536132812,
+      "ci_low": 2.0,
+      "ci_high": 11.0,
+      "holm": 0.2443065643310547
+    },
+    {
+      "scoring": "raw",
+      "reference": "BASE_NF4",
+      "task": "hellaswag",
+      "n": 200,
+      "m3_correct": 92,
+      "ref_correct": 87,
+      "m3_only": 8,
+      "ref_only": 3,
+      "difference_pp": 2.5,
+      "p": 0.2265625,
+      "ci_low": -0.5,
+      "ci_high": 6.0,
+      "holm": 1
+    },
+    {
+      "scoring": "raw",
+      "reference": "BASE_NF4",
+      "task": "mmlu",
+      "n": 200,
+      "m3_correct": 93,
+      "ref_correct": 86,
+      "m3_only": 17,
+      "ref_only": 10,
+      "difference_pp": 3.5000000000000004,
+      "p": 0.24778856337070465,
+      "ci_low": -1.5,
+      "ci_high": 8.5,
+      "holm": 1
+    },
+    {
+      "scoring": "raw",
+      "reference": "BASE_NF4",
+      "task": "truthfulqa_mc1",
+      "n": 200,
+      "m3_correct": 55,
+      "ref_correct": 48,
+      "m3_only": 12,
+      "ref_only": 5,
+      "difference_pp": 3.5000000000000004,
+      "p": 0.143463134765625,
+      "ci_low": -0.5,
+      "ci_high": 7.5,
+      "holm": 1
+    },
+    {
+      "scoring": "raw",
+      "reference": "BASE_NF4",
+      "task": "winogrande",
+      "n": 200,
+      "m3_correct": 108,
+      "ref_correct": 103,
+      "m3_only": 13,
+      "ref_only": 8,
+      "difference_pp": 2.5,
+      "p": 0.38331031799316406,
+      "ci_low": -2.0,
+      "ci_high": 7.0,
+      "holm": 1
+    },
+    {
+      "scoring": "raw",
+      "reference": "BASE_NF4",
+      "task": "pooled",
+      "n": 1200,
+      "m3_correct": 587,
+      "ref_correct": 546,
+      "m3_only": 82,
+      "ref_only": 41,
+      "difference_pp": 3.4166666666666665,
+      "p": 0.0002756176335340419,
+      "ci_low": 1.6666666666666667,
+      "ci_high": 5.25,
+      "holm": null
+    },
+    {
+      "scoring": "raw",
+      "reference": "BASE_FP16",
+      "task": "arc_challenge",
+      "n": 200,
+      "m3_correct": 86,
+      "ref_correct": 79,
+      "m3_only": 19,
+      "ref_only": 12,
+      "difference_pp": 3.5000000000000004,
+      "p": 0.28104151505976915,
+      "ci_low": -2.0,
+      "ci_high": 9.0,
+      "holm": 1
+    },
+    {
+      "scoring": "raw",
+      "reference": "BASE_FP16",
+      "task": "arc_easy",
+      "n": 200,
+      "m3_correct": 153,
+      "ref_correct": 148,
+      "m3_only": 12,
+      "ref_only": 7,
+      "difference_pp": 2.5,
+      "p": 0.359283447265625,
+      "ci_low": -1.5,
+      "ci_high": 7.0,
+      "holm": 1
+    },
+    {
+      "scoring": "raw",
+      "reference": "BASE_FP16",
+      "task": "hellaswag",
+      "n": 200,
+      "m3_correct": 92,
+      "ref_correct": 89,
+      "m3_only": 11,
+      "ref_only": 8,
+      "difference_pp": 1.5,
+      "p": 0.6476058959960938,
+      "ci_low": -2.5,
+      "ci_high": 6.0,
+      "holm": 1
+    },
+    {
+      "scoring": "raw",
+      "reference": "BASE_FP16",
+      "task": "mmlu",
+      "n": 200,
+      "m3_correct": 93,
+      "ref_correct": 91,
+      "m3_only": 16,
+      "ref_only": 14,
+      "difference_pp": 1.0,
+      "p": 0.8555355519056321,
+      "ci_low": -4.5,
+      "ci_high": 6.5,
+      "holm": 1
+    },
+    {
+      "scoring": "raw",
+      "reference": "BASE_FP16",
+      "task": "truthfulqa_mc1",
+      "n": 200,
+      "m3_correct": 55,
+      "ref_correct": 52,
+      "m3_only": 11,
+      "ref_only": 8,
+      "difference_pp": 1.5,
+      "p": 0.6476058959960938,
+      "ci_low": -2.5,
+      "ci_high": 6.0,
+      "holm": 1
+    },
+    {
+      "scoring": "raw",
+      "reference": "BASE_FP16",
+      "task": "winogrande",
+      "n": 200,
+      "m3_correct": 108,
+      "ref_correct": 111,
+      "m3_only": 14,
+      "ref_only": 17,
+      "difference_pp": -1.5,
+      "p": 0.720100131817162,
+      "ci_low": -7.0,
+      "ci_high": 4.0,
+      "holm": 1
+    },
+    {
+      "scoring": "raw",
+      "reference": "BASE_FP16",
+      "task": "pooled",
+      "n": 1200,
+      "m3_correct": 587,
+      "ref_correct": 570,
+      "m3_only": 83,
+      "ref_only": 66,
+      "difference_pp": 1.4166666666666665,
+      "p": 0.1897585579067378,
+      "ci_low": -0.5833333333333334,
+      "ci_high": 3.4166666666666665,
+      "holm": null
+    }
+  ],
+  "external": [
+    {
+      "file": "files/213ee758__leaderboard_bbh_tracking_shuffled_objects_three_objects_samples.json",
+      "n": 250,
+      "correct": 72.0,
+      "unique": 250
+    },
+    {
+      "file": "files/33d25b41__leaderboard_bbh_navigate_samples.json",
+      "n": 250,
+      "correct": 147.0,
+      "unique": 250
+    },
+    {
+      "file": "files/346b367b__leaderboard_bbh_logical_deduction_seven_objects_samples.json",
+      "n": 250,
+      "correct": 99.0,
+      "unique": 250
+    },
+    {
+      "file": "files/3c312d0a__leaderboard_bbh_tracking_shuffled_objects_seven_objects_samples.json",
+      "n": 250,
+      "correct": 39.0,
+      "unique": 250
+    },
+    {
+      "file": "files/664d08f1__leaderboard_bbh_tracking_shuffled_objects_five_objects_samples.json",
+      "n": 250,
+      "correct": 36.0,
+      "unique": 250
+    },
+    {
+      "file": "files/810b7db9__leaderboard_bbh_temporal_sequences_samples.json",
+      "n": 250,
+      "correct": 42.0,
+      "unique": 250
+    },
+    {
+      "file": "files/aed28c76__leaderboard_bbh_logical_deduction_three_objects_samples.json",
+      "n": 250,
+      "correct": 146.0,
+      "unique": 250
+    },
+    {
+      "file": "files/c2efe752__leaderboard_musr_object_placements_samples.json",
+      "n": 256,
+      "correct": 77.0,
+      "unique": 256
+    },
+    {
+      "file": "files/c934304a__leaderboard_bbh_web_of_lies_samples.json",
+      "n": 250,
+      "correct": 124.0,
+      "unique": 250
+    },
+    {
+      "file": "files/e4e302e5__leaderboard_bbh_logical_deduction_five_objects_samples.json",
+      "n": 250,
+      "correct": 118.0,
+      "unique": 250
+    },
+    {
+      "file": "files/e9397c61__leaderboard_bbh_reasoning_about_colored_objects_samples.json",
+      "n": 250,
+      "correct": 121.0,
+      "unique": 250
+    }
+  ]
+}

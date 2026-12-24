@@ -1,0 +1,13 @@
+.env
+.env.*
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+*.zip
+__pycache__/
+.ipynb_checkpoints/
+paper_evidence/
+final_train.jsonl
+stage_a_training.jsonl
+stage_b_training.jsonl
