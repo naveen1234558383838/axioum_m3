@@ -1,5 +1,10 @@
-﻿Updated PDF compiled: True (v1.0.0; 16 pages, 537688 bytes, 0 errors, 0 undefined refs)
+Updated PDF compiled: True (v1.0.0; 16 pages, 537688 bytes, 0 errors, 0 undefined refs)
 PDF path: paper/AXIOUM_M3_Representation_Before_Reasoning.pdf
+Frozen PDF SHA-256: 153a51214f9f749192aa6a14ce87049d657aefa03fda1da047b6d85f5ae42c8f
+Zenodo DOI: 10.5281/zenodo.25606092
+Zenodo record: https://zenodo.org/records/25606092
+Zenodo PDF SHA-256 match: verified (exact match)
+GitHub release: v1.0.0 (https://github.com/naveen1234558383838/axioum_m3/releases/tag/v1.0.0)
 Visual verification: Passed (all pages rendered at 130 DPI and inspected; orphan page eliminated)
 Model integrity: verified
 Statistical recalculation: passed

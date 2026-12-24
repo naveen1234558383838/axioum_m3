@@ -1,7 +1,10 @@
-﻿# AXIOUM M3 — Verified Reproducibility
+# AXIOUM M3 — Verified Reproducibility
 
 ## Research repositories
+- Official DOI: https://doi.org/10.5281/zenodo.25606092 (`10.5281/zenodo.25606092`)
+- Zenodo record: https://zenodo.org/records/25606092 (Concept DOI: `10.5281/zenodo.25606091`)
 - GitHub: https://github.com/naveen1234558383838/axioum_m3
+- GitHub Release v1.0.0: https://github.com/naveen1234558383838/axioum_m3/releases/tag/v1.0.0
 - Hugging Face: https://huggingface.co/Naveen-1234/AXIOUM-M3
 - Pinned public weight revision: `f293969192b2142cc97a9b3e71b7419f6f91c083`
 - Original upload revision: `0068245b56dafb0462dc76fc5d7ff568aba3a852`

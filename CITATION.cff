@@ -4,9 +4,10 @@ title: "Targeted Gains, Limited Transfer: A 2% Adapter on a Frozen 4-bit Languag
 type: software
 version: "1.0.0"
 date-released: "2026-12-24"
+doi: "10.5281/zenodo.25606092"
 license: MIT
 repository-code: "https://github.com/naveen1234558383838/axioum_m3"
-url: "https://github.com/naveen1234558383838/axioum_m3"
+url: "https://zenodo.org/records/25606092"
 authors:
   - family-names: Raghavan
     given-names: T. Naveen
@@ -28,5 +29,6 @@ preferred-citation:
       given-names: T. Naveen
   year: 2026
   month: 12
-  url: "https://github.com/naveen1234558383838/axioum_m3"
-  notes: "Preprint v1.0.0 (CC BY 4.0). No DOI assigned yet."
+  doi: "10.5281/zenodo.25606092"
+  url: "https://doi.org/10.5281/zenodo.25606092"
+  notes: "Preprint v1.0.0 (CC BY 4.0). Archived on Zenodo: https://zenodo.org/records/25606092"

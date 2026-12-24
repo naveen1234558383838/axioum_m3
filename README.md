@@ -1,8 +1,14 @@
 # AXIOUM M3
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25606092.svg)](https://doi.org/10.5281/zenodo.25606092)
+
 **Targeted Gains, Limited Transfer: A 2% Adapter on a Frozen 4-bit Language Model**
 
 **T. Naveen Raghavan** — 17-year-old independent AI researcher.
+
+- **Official DOI:** [10.5281/zenodo.25606092](https://doi.org/10.5281/zenodo.25606092)
+- **Zenodo record:** [https://zenodo.org/records/25606092](https://zenodo.org/records/25606092) (Concept DOI: `10.5281/zenodo.25606091`)
+- **GitHub release:** [v1.0.0 — AXIOUM M3 — Representation Before Reasoning](https://github.com/naveen1234558383838/axioum_m3/releases/tag/v1.0.0)
 
 Retrospective case study of a frozen NF4 `Qwen/Qwen3-1.7B` backbone with a configured 34,865,152-parameter rsLoRA adapter (1.9861% of logical parameters). No new training or weight modification is required to reproduce the evaluation analysis.
 
