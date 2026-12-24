@@ -7,7 +7,8 @@
 \newif\ifweightspublic\weightspublictrue
 \newcommand{\weightstatus}{\ifweightspublic public\else private pending redistribution review\fi}
 \emergencystretch=1.5em
-\hypersetup{hidelinks,pdftitle={Targeted Gains, Limited Transfer},pdfauthor={T. Naveen Raghavan}}
+\graphicspath{{./}{../}}
+\hypersetup{hidelinks,pdftitle={Targeted Gains, Limited Transfer: A 2\% Adapter on a Frozen 4-bit Language Model},pdfauthor={T. Naveen Raghavan},pdfsubject={AXIOUM M3 Technical Preprint (v1.0.0)},pdfkeywords={parameter-efficient fine-tuning, LoRA, rsLoRA, QLoRA, NF4, Qwen3-1.7B, structured-state reasoning, grounding, FACTS Grounding, BBH, MuSR, AXIOUM M3}}
 \setlength{\parskip}{4pt}\setlength{\textfloatsep}{10pt}\setlength{\intextsep}{10pt}\setlength{\abovecaptionskip}{5pt}\setlength{\belowcaptionskip}{3pt}\setlength{\parindent}{0pt}
 \title{Targeted Gains, Limited Transfer: A 2\% Adapter on a Frozen 4-bit Language Model}
 \author{T. Naveen Raghavan\\Independent research}
@@ -203,6 +204,40 @@ The 11 completed base responses are a selected subset. All 89 incomplete base re
 \begin{tabular}{lrrr}\toprule Task&$n$&Correct&Accuracy (\%)\\\midrule Navigate&250&147&58.8\\Logical deduction (3)&250&146&58.4\\Logical deduction (5)&250&118&47.2\\Logical deduction (7)&250&99&39.6\\Web of lies&250&124&49.6\\Colored objects&250&121&48.4\\Shuffled tracking (3)&250&72&28.8\\Shuffled tracking (5)&250&36&14.4\\Shuffled tracking (7)&250&39&15.6\\Temporal sequences&250&42&16.8\\MuSR object placement&256&77&30.08\\\midrule Pooled&2756&1021&37.05\\\bottomrule\end{tabular}
 \end{table}
 All eleven full task files contain unique document IDs within task. The pooled result is 1,021/2,756; it is not a full BBH or MuSR benchmark score. The deduction variants total 363/750, while tracking variants total 147/750. These differences describe the final model on distinct task sets. They cannot be attributed to adaptation, because no unadapted reference was evaluated under these protocols. Different answer spaces and task difficulty also limit comparisons between variants.
+\section{Capability recovery and grounded reasoning}
+\subsection{Historical full-precision comparison}
+The earlier M2 evaluation recorded a normalized six-task mean of 49.58\% against its historical FP32 reference of 47.83\%. The M3 mean is 49.25\%, compared with 46.83\% for its matched NF4 reference and 49.25\% for its matched FP16 reference. The historical and current evaluations share a backbone lineage but differ in prompt or sample construction; the historical ratios are descriptive, not paired estimates.
+\begin{table}[H]\centering
+\caption{General-capability recovery across the recorded trajectory.}
+\begin{tabular}{lrl}\toprule Configuration & Mean (\%) & Comparison scope\\\midrule
+Original NF4 &46.83& M3 matched\\
+Original FP16 &49.25& M3 matched\\
+Original FP32 &47.83& Historical M2\\
+AXIOUM M2 NF4 &49.58& Historical M2\\
+AXIOUM M3 NF4 &49.25& M3 matched\\\bottomrule
+\end{tabular}
+\end{table}
+M3 reaches 105.16\% of its matched NF4 accuracy and 100\% of its matched FP16 accuracy. Its ratio to the historical FP32 mean is 102.96\%; the corresponding M2 ratio is 103.66\%. These ratios do not imply statistical equivalence or superiority under a common FP32 protocol.
+
+\subsection{FACTS Grounding pilot}
+Source-grounded reasoning requires that generated claims be supported by the supplied document, rather than merely satisfying a response schema. The archived pilot used the public FACTS Grounding dataset \cite{facts}, with 860 available prompts, seed 42, 30 selected attempts, greedy generation, a 32,768-token context limit and a 1,536-token generation cap. Twenty-eight attempts completed (93.33\%); two failed with out-of-memory errors.
+
+The initial Qwen2.5-3B-Instruct judge classified 27 of 28 completed responses as grounded. Its calibration controls, however, show that this classification rate is not a validated factuality estimate.
+\begin{table}[H]\centering
+\caption{Archived local judge calibration.}
+\begin{tabular}{lr}\toprule Control & Correct / 10\\\midrule
+Correct response &6\\
+Fabricated claim &0\\
+Incorrect number &10\\
+Irrelevant response &10\\\midrule
+Total &26/40\\\bottomrule
+\end{tabular}
+\end{table}
+The author confirms a subsequent GPT Astra evaluation of the FACTS responses. The original per-item grades, calibration records and aggregate score were not recovered. Consequently, the Astra assessment is author-attested rather than independently auditable, and no numerical score is attributed to it. The local classification rate is retained solely as a judge diagnostic. Source documents and individual grading records are not redistributed in this revision. The pilot establishes generation coverage and identifies the importance of calibrated grounding assessment; it does not establish an official leaderboard score.
+
+\subsection{Research differentiation}
+The frozen-backbone experiment shows that targeted structured-state performance can improve without increasing backbone size. Joint correctness increased from 3/213 to 137/213, while mean generated tokens fell from 35.63 to 21.83 (38.73\% reduction). The external aggregate is 37.05\% across 2,756 items, with relational deduction stronger than dynamic tracking. StateBench remained at zero exact accuracy after completion repair in the historical dossier. These complementary observations motivate representation-oriented adaptation for constrained deployment, while distinguishing familiar structured tasks from transferable reasoning. No matched external base run or measured mobile deployment supports a comparative efficiency or frontier-ranking claim.
+
 \section{Failure analysis}
 The external results show that success on the synthetic joint metric does not establish high absolute performance on unfamiliar tasks. Tracking and temporal tasks remain difficult for the final model. The absence of external reference runs means that these difficulties cannot be identified as regressions caused by the adapter. Nor can the relatively higher deduction scores be credited to the adapter.
 
@@ -232,17 +267,24 @@ The public data support the state, multiple-choice, GSM8K and external scores. T
 \section{Limitations}
 The study covers one backbone, one selected adaptation trajectory with a single training run, and one subset of 200 items per general task, drawn by an undocumented rule. There is no control adapter trained on the same examples, no ablation and no independent training replication. The inherited adapter and M3 updates cannot be separated experimentally. The training-only auxiliary objective does not demonstrate that the model causally uses a learned coordinate representation. The checkpoint is selected using development guards.
 
-The general evaluations are paired, but the confidence intervals and tests do not represent uncertainty over repeated training runs. No equivalence margin was preregistered. The synthetic held-out evaluation shares templates with training, several of its families have very few distinct answers or templates, and the digit-masked comparison is an approximate overlap check rather than a proof of absence of semantic contamination. State correctness and answer correctness are not independent outcomes for M3. The completed GSM8K subset is selected, and what the truncated base responses would have produced with a longer cap is unknown. No base-model comparison exists for the external tasks. Document grounding was not evaluated in this case study. All analyses are retrospective and descriptive.
+The general evaluations are paired, but the confidence intervals and tests do not represent uncertainty over repeated training runs. No equivalence margin was preregistered. The synthetic held-out evaluation shares templates with training, several of its families have very few distinct answers or templates, and the digit-masked comparison is an approximate overlap check rather than a proof of absence of semantic contamination. State correctness and answer correctness are not independent outcomes for M3. The completed GSM8K subset is selected, and what the truncated base responses would have produced with a longer cap is unknown. No base-model comparison exists for the external tasks. The FACTS Grounding pilot is reported separately; its Astra grading records are unavailable for numerical verification. Historical FP32 comparisons are not matched to the M3 protocol. All analyses are retrospective and descriptive.
 
 The archived configuration and training counters support the parameter accounting and stage summaries. Executed training-time gradient masks, complete implementation logs and cumulative resource accounting were not inspected, and the training recipe is recorded rather than independently reproduced. The recovered weights have been exercised only by the smoke test described in Section~\ref{sec:artifacts}.
 \section{Conclusion}
 The adapted configuration produces substantially more correct structured-state responses on held-out instances of shared training templates. M3 solved 26/29 spatial items within the training length range and 13/38 beyond it (descriptive Fisher exact $p=4.34\times10^{-6}$). This degradation is associated with longer sequences but does not establish its mechanism. The improvement is not explained by top-level JSON formatting alone, although nested format contributes on three narrow families, but the data do not identify the responsible training component or establish independent state-transition reasoning. Pooled multiple-choice comparisons show a positive observed difference against NF4 under both scoring rules; the individual task tests do not survive correction, and neither comparison with FP16 establishes equivalence. The GSM8K result is confounded by truncation. External results describe only the adapted configuration. The study supports a targeted measured change, not a general improvement in reasoning.
 
 A stronger test would use independently designed state-transition tasks, matched controls, repeated training runs and a regeneration of the archived predictions from the released checkpoint.
-\paragraph{AI-use disclosure.} The author drafted the study. ChatGPT (OpenAI) assisted with retrospective analysis, scripting, editing and typesetting. Claude (Anthropic) reviewed the manuscript and proposed statistical checks; in a final pre-publication review it also recomputed the statistics from the archived predictions, checked references and revised text, tables and typesetting. This AI review is not peer review or human verification. No AI system is an author, and the author is responsible for all claims.
+{\small\setlength{\parskip}{2pt}
+\vspace{-4pt}\paragraph{AI-use disclosure.} The author drafted the study. ChatGPT (OpenAI) assisted with retrospective analysis, scripting, editing and typesetting. Claude (Anthropic) reviewed the manuscript and proposed statistical checks; in a final pre-publication review it also recomputed the statistics from the archived predictions, checked references and revised text, tables and typesetting. This AI review is not peer review or human verification. No AI system is an author, and the author is responsible for all claims.
+
+\vspace{-4pt}\paragraph{Author biography.} T. Naveen Raghavan is a 17-year-old independent AI researcher investigating state-centric intelligence and explicit world representations in artificial intelligence. His research explores the hypothesis that reliable reasoning should emerge from structured representations of identity, knowledge, environmental context and sequential state transitions, rather than depend entirely on opaque token-generation processes. His long-term objective is to develop AI systems capable of representing their own functional state, grounding information in its source, maintaining coherent world states and reasoning through verifiable state transitions. AXIOUM M3 represents the first experimental milestone in this research direction, investigating whether targeted adaptation can improve structured-state reasoning and recover general capabilities without increasing the underlying model scale.
+
+\vspace{-4pt}\paragraph{Author sign-off and license.} The author confirms responsibility for the research and final manuscript. AI assistance was limited to retrospective analysis and manuscript preparation. The original manuscript is licensed under CC BY 4.0; third-party material retains its respective licenses. No additional training or independent AI review was conducted for this revision.
+}
 
 \clearpage
 \begin{thebibliography}{99}\small
+\bibitem{facts} Google DeepMind. FACTS Grounding public dataset. \url{https://huggingface.co/datasets/google/FACTS-grounding-public}.
 \bibitem{lora} Hu, E. J., Shen, Y., Wallis, P., Allen-Zhu, Z., Li, Y., Wang, S., Wang, L., and Chen, W. (2022). LoRA: Low-Rank Adaptation of Large Language Models. ICLR. \url{https://arxiv.org/abs/2106.09685}.
 \bibitem{qlora} Dettmers, T., Pagnoni, A., Holtzman, A., and Zettlemoyer, L. (2023). QLoRA: Efficient Finetuning of Quantized LLMs. NeurIPS. \url{https://arxiv.org/abs/2305.14314}.
 \bibitem{rs} Kalajdzievski, D. (2023). A Rank Stabilization Scaling Factor for Fine-Tuning with LoRA. \url{https://arxiv.org/abs/2312.03732}.
@@ -363,14 +405,14 @@ Return exactly one valid JSON object. No markdown. No explanation. No additional
 {"state":{"x":-7,"y":-6},"answer":[-7,-6],"confidence":1.0}
 \end{verbatim}
 \end{quote}
-The target includes confidence, but the state and answer comparisons below do not measure confidence calibration.
+The target includes confidence, but the state and answer comparisons in the main text do not measure confidence calibration.
 
 \begin{figure}[H]\centering
 \includegraphics[width=0.86\linewidth]{generated/family.pdf}
 \caption{Joint state-and-answer accuracy on matching held-out items, by family. Labels show correct count and family denominator.}\label{fig:family}
 \end{figure}
 \section{Historical context and provenance}
-M3 inherits an adapter from M2; the experiment is not a fresh training run from an untouched adapter initialization. The archived M2 Stage A training file contains 7,742 rows; Stage B contains 1,479. Their source labels are shown below. These are file row counts, not uniquely consumed examples or disjoint pools. Historical M1 and M2 results are not matched to M3 and are not used for quantitative comparisons. No claim of M3 superiority over any historical configuration is made.
+M3 inherits an adapter from M2; the experiment is not a fresh training run from an untouched adapter initialization. The archived M2 Stage A training file contains 7,742 rows; Stage B contains 1,479. Their source labels are shown below. These are file row counts, not uniquely consumed examples or disjoint pools. Historical M1 and M2 results are not matched to M3. Historical FP32 and M2 aggregate results are reported descriptively, not as controlled superiority claims.
 
 \begin{table}[H]\centering\small
 \caption{Inherited M2 training files, unmatched descriptive source counts.} 

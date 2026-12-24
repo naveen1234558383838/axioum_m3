@@ -1,10 +1,14 @@
-﻿Updated PDF compiled: True (public-weight revision; 10 main-text pages)
+﻿Updated PDF compiled: True (v1.0.0; 16 pages, 537688 bytes, 0 errors, 0 undefined refs)
+PDF path: paper/AXIOUM_M3_Representation_Before_Reasoning.pdf
+Visual verification: Passed (all pages rendered at 130 DPI and inspected; orphan page eliminated)
 Model integrity: verified
 Statistical recalculation: passed
-Local inference: passed
+Local inference: passed (smoke test)
 Hugging Face visibility: public
 Public pinned revision: f293969192b2142cc97a9b3e71b7419f6f91c083
 Both weight hashes unchanged: verified
 Weight license: Apache 2.0
+Manuscript license: CC BY 4.0
+Third-party license audit: completed (THIRD_PARTY_NOTICES.md, DATA_PROVENANCE.md, LICENSE_AUDIT.md)
 Full benchmark reproduction: not established
 Full training reproduction: outside scope

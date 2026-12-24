@@ -1,8 +1,32 @@
 cff-version: 1.2.0
-message: "If you use this work, please cite the manuscript."
+message: "If you use this work, please cite the AXIOUM M3 preprint."
 title: "Targeted Gains, Limited Transfer: A 2% Adapter on a Frozen 4-bit Language Model"
 type: software
+version: "1.0.0"
+date-released: "2026-12-24"
+license: MIT
+repository-code: "https://github.com/naveen1234558383838/axioum_m3"
+url: "https://github.com/naveen1234558383838/axioum_m3"
 authors:
   - family-names: Raghavan
     given-names: T. Naveen
-date-released: 2026-12-24
+keywords:
+  - parameter-efficient fine-tuning
+  - LoRA
+  - rsLoRA
+  - QLoRA
+  - NF4
+  - Qwen3-1.7B
+  - structured-state reasoning
+  - FACTS Grounding
+  - AXIOUM M3
+preferred-citation:
+  type: article
+  title: "Targeted Gains, Limited Transfer: A 2% Adapter on a Frozen 4-bit Language Model"
+  authors:
+    - family-names: Raghavan
+      given-names: T. Naveen
+  year: 2026
+  month: 12
+  url: "https://github.com/naveen1234558383838/axioum_m3"
+  notes: "Preprint v1.0.0 (CC BY 4.0). No DOI assigned yet."
